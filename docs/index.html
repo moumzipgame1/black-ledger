@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>검은 장부</title>
+<style>
+/* 《검은 장부》 — 청회색 밤, 형광등의 녹빛, 가로등의 노란빛, 그리고 수첩 종이 */
+:root {
+  --night: #141b1f;      /* 밤 */
+  --fog: #24313a;        /* 안개 */
+  --steel: #5d6f78;      /* 철제 책상 */
+  --fluoro: #a9c2ae;     /* 형광등 */
+  --lamp: #e0a84a;       /* 가로등 */
+  --paper: #e3e1d7;      /* 수첩 종이 */
+  --ink: #23272a;        /* 볼펜 */
+  --seal: #a23a2e;       /* 인주 */
+  --serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", "바탕", serif;
+  --sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif;
+  --fs-text: clamp(16px, 1.05rem + 0.35vw, 21px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--paper); }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root { --panel-h: min(26vh, 235px); }
+/* 모바일 탭 시 파란 번쩍임(탭 하이라이트)·길게 누를 때 메뉴 제거 */
+* { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+button, #panel, .opt { outline: none; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+
+#app { position: fixed; inset: 0; cursor: default; user-select: none; }
+
+/* ---------- 무대 ---------- */
+#stage, .layer { position: absolute; inset: 0; }
+.layer { background: center / cover no-repeat; transition: opacity .6s ease; }
+#bg { background-color: var(--fog); }
+#bg.empty, #bg.placeholder, #cg.placeholder, #titleArt.placeholder {
+  background-image:
+    radial-gradient(ellipse 60% 45% at 50% 18%, rgba(169, 194, 174, .14), transparent 70%),
+    linear-gradient(180deg, #1d272e 0%, var(--night) 75%);
+}
+#cg { background-color: var(--night); }
+.ph-tag {
+  position: absolute; top: 4.2rem; left: 1.4rem;
+  font-size: 12px; letter-spacing: .02em; color: rgba(227, 225, 215, .38);
+  border: 1px dashed rgba(227, 225, 215, .22); padding: .25rem .55rem; border-radius: 2px;
+}
+#vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(8, 11, 13, .7) 100%),
+              linear-gradient(180deg, transparent 52%, rgba(10, 14, 16, .88) 100%);
+}
+
+/* 인물: 대사창 왼쪽 위, 3:4. 뒤에 어두운 바닥판과 가로등빛을 깔아 배경과 분리한다 */
+#portraitBack {
+  position: absolute; left: calc(max(2vw, 12px) - 3vw); bottom: calc(var(--panel-h) - 8px);
+  width: clamp(190px, 29vw, 380px); height: clamp(250px, 43vh, 440px);
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 38%, rgba(224, 168, 74, .26), transparent 72%),
+    linear-gradient(90deg, rgba(8, 11, 13, .9) 0%, rgba(8, 11, 13, .8) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 22%, #000 100%);
+}
+#portrait {
+  position: absolute; left: max(2vw, 12px); bottom: calc(var(--panel-h) - 8px);
+  width: clamp(150px, 22vw, 320px); aspect-ratio: 3 / 4;
+  background: center / cover no-repeat;
+  filter: contrast(1.08) brightness(1.06) drop-shadow(0 0 14px rgba(0, 0, 0, .8));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 14%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 14%, #000 100%);
+  mask-composite: intersect;
+}
+#portrait.placeholder { -webkit-mask-image: none; mask-image: none; background: linear-gradient(180deg, rgba(36, 49, 58, .9), rgba(20, 27, 31, .9)); border: 1px solid rgba(227,225,215,.12); }
+#portrait.me { filter: contrast(1.05) brightness(.85) drop-shadow(0 0 14px rgba(0, 0, 0, .8)); }
+#portrait .ph-tag { top: auto; bottom: .5rem; left: .5rem; right: .5rem; text-align: center; font-size: 11px; }
+.ph-sil {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 62%; height: 78%;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(227,225,215,.12) 0 18%, transparent 18.5%),
+    radial-gradient(ellipse 50% 42% at 50% 100%, rgba(227,225,215,.1) 0 99%, transparent 100%);
+}
+
+/* ---------- 상단 ---------- */
+#topbar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: max(.8rem, env(safe-area-inset-top)) 1.2rem .8rem;
+  background: linear-gradient(180deg, rgba(10,14,16,.7), transparent);
+}
+#place { margin: 0; font-family: var(--serif); font-size: 15px; color: var(--fluoro); letter-spacing: .04em; }
+#topbar nav { display: flex; gap: .4rem; }
+#topbar button {
+  background: rgba(20, 27, 31, .55); border: 1px solid rgba(227,225,215,.18);
+  border-radius: 3px; padding: .35rem .75rem; font-size: 13px; cursor: pointer;
+}
+#topbar button:hover { border-color: var(--lamp); }
+
+/* ---------- 대사창 ---------- */
+#panel {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+  min-height: var(--panel-h);
+  padding: 1.1rem max(6vw, 1.2rem) max(1.6rem, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(16, 22, 26, .78), rgba(14, 19, 22, .95));
+  border-top: 1px solid rgba(169, 194, 174, .22);
+  cursor: pointer;
+}
+#speaker { margin: 0 0 .5rem; min-height: 1.3em; font-size: 15px; font-weight: 700; color: var(--lamp); letter-spacing: .03em; }
+#panel.me #speaker { color: var(--fluoro); }
+#text {
+  max-width: 46em; font-family: var(--serif); font-size: var(--fs-text); line-height: 1.85;
+  color: var(--paper); white-space: pre-wrap; word-break: keep-all;
+}
+#panel.narration #text { color: #cfd3cc; }
+#nextMark {
+  position: absolute; right: max(6vw, 1.2rem); bottom: 1.1rem; width: 10px; height: 10px;
+  border-right: 2px solid var(--lamp); border-bottom: 2px solid var(--lamp); transform: rotate(45deg);
+  opacity: 0; transition: opacity .2s;
+}
+#nextMark.on { opacity: .85; animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+#panel.asking { cursor: default; }
+#panel.asking #text { font-family: var(--sans); font-size: 15px; color: var(--fluoro); margin-bottom: .6rem; }
+#interact { display: flex; flex-direction: column; gap: .45rem; max-width: 40rem; }
+.opt {
+  text-align: left; cursor: pointer;
+  background: rgba(36, 49, 58, .65); border: 1px solid rgba(227,225,215,.16); border-left: 3px solid var(--steel);
+  padding: .65rem .9rem; border-radius: 2px; font-family: var(--serif); font-size: 17px; line-height: 1.5;
+}
+.opt:hover, .opt:focus-visible { border-left-color: var(--lamp); background: rgba(36, 49, 58, .9); }
+.opt small { display: block; font-family: var(--sans); font-size: 13px; color: var(--seal); margin-top: .2rem; }
+.opt.locked { color: rgba(227,225,215,.45); border-left-color: var(--seal); }
+.askHint { margin: .2rem 0 .1rem; font-size: 14px; color: var(--fluoro); }
+#panel.asking #speaker:not(:empty) + #text { font-family: var(--serif); font-size: var(--fs-text); color: var(--paper); }
+
+.answer { display: flex; gap: .5rem; flex-wrap: wrap; }
+.answer input {
+  flex: 1 1 12rem; min-width: 0; background: var(--paper); color: var(--ink); border: 0; border-radius: 2px;
+  padding: .6rem .8rem; font-family: var(--serif); font-size: 18px; user-select: text;
+}
+.answer button, .match button, #card button, #titleMenu button, #drawerClose {
+  cursor: pointer; background: var(--lamp); color: #1b1408; border: 0; border-radius: 2px; padding: .6rem 1.1rem; font-weight: 700;
+}
+.match { display: grid; gap: .55rem; }
+.match label { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: .7rem; align-items: center; }
+.match span { font-family: var(--serif); font-size: 16px; }
+.match span small { display: block; font-family: var(--sans); font-size: 12px; color: var(--fluoro); }
+.match select { background: var(--fog); border: 1px solid rgba(227,225,215,.2); border-radius: 2px; padding: .45rem; min-width: 0; }
+.match button { justify-self: start; margin-top: .3rem; }
+
+/* 화이트보드 표 */
+table.board { border-collapse: collapse; width: 100%; max-width: 46rem; font-size: 15px; }
+.board th { text-align: left; font-weight: 600; color: var(--fluoro); padding: .3rem .6rem .4rem 0; border-bottom: 1px solid rgba(169,194,174,.35); }
+.board td { padding: .45rem .6rem .45rem 0; border-bottom: 1px solid rgba(227,225,215,.08); font-family: var(--serif); }
+.board tr { animation: rowIn .5s ease both; }
+@keyframes rowIn { from { opacity: 0; transform: translateX(-6px); } }
+
+/* ---------- 수첩 종이: 이 게임의 한 가지 큰 장면 ---------- */
+#paperWrap {
+  position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; align-content: center; gap: 1rem;
+  background: rgba(8, 11, 13, .55); cursor: pointer; outline: none;
+}
+.paperHint { margin: 0; font-size: 12px; color: rgba(227,225,215,.5); }
+#paper { color: var(--ink); animation: paperIn .9s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes paperIn { from { opacity: 0; transform: translateY(14px) rotate(-1.5deg); } }
+
+#paper.ledger {
+  position: relative; width: min(86vw, 30rem); padding: 2.4rem 2.2rem 2.8rem 2.8rem;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 2.05rem, rgba(70, 96, 120, .28) 2.05rem calc(2.05rem + 1px)),
+    var(--paper);
+  background-position: 0 1.95rem;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 30px 60px rgba(0,0,0,.55);
+  /* 왼쪽 찢긴 가장자리 */
+  clip-path: polygon(3% 0, 100% 0, 100% 100%, 2% 100%, 0% 96%, 2.5% 91%, .5% 85%, 3% 79%, 1% 72%, 3.2% 66%, .4% 59%, 2.6% 52%, .8% 45%, 3% 38%, 1.2% 31%, 3.4% 24%, .6% 17%, 2.8% 10%, 1% 4%);
+}
+#paper.ledger .lines p {
+  margin: 0; font-family: var(--serif); font-size: clamp(19px, 1.2rem + .4vw, 24px); line-height: 2.05rem;
+  letter-spacing: .16em; font-weight: 500; word-break: keep-all;
+}
+#paper .pageNo { position: absolute; right: 1.1rem; bottom: .8rem; font-size: 12px; color: rgba(35, 39, 42, .6); }
+#paper.fresh .lines p { color: #1d2b3a; }
+#paper.letter .lines p { font-size: clamp(17px, 1.05rem + .3vw, 21px); letter-spacing: .1em; }
+#paper.names .lines p { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+#paper.names small { font-size: 13px; letter-spacing: .04em; color: rgba(35,39,42,.65); }
+
+#paper.article {
+  width: min(90vw, 36rem); max-height: 76vh; overflow: auto; padding: 1.8rem 2rem;
+  background: #dcdad1; box-shadow: 0 30px 60px rgba(0,0,0,.55);
+  font-family: var(--serif); font-size: 16px; line-height: 1.8;
+}
+#paper.article h2 { margin: 0 0 1rem; font-size: 22px; line-height: 1.4; }
+#paper.article p { margin: 0 0 .8rem; }
+
+/* ---------- 알림 도장 ---------- */
+#toasts { position: absolute; right: 1.2rem; top: 3.6rem; z-index: 9; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
+.toast {
+  display: grid; gap: .1rem; padding: .5rem .8rem; border-radius: 2px;
+  background: rgba(20, 27, 31, .9); border: 1px solid rgba(227,225,215,.18); border-left: 3px solid var(--fluoro);
+  animation: toastIn .35s ease both; transition: opacity .5s;
+}
+.toast b { font-size: 12px; color: var(--fluoro); font-weight: 600; }
+.toast span { font-family: var(--serif); font-size: 15px; }
+.toast.decisive { border-left-color: var(--lamp); }
+.toast.decisive b { color: var(--lamp); }
+.toast.trace { border-left-color: var(--seal); }
+.toast.trace b { color: #d27a6c; }
+.toast.out { opacity: 0; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- 장 제목·엔딩 ---------- */
+#card {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: .6rem;
+  background: var(--night); text-align: center; cursor: pointer; padding: 2rem;
+}
+#card .label { margin: 0; font-size: 14px; color: var(--fluoro); letter-spacing: .08em; }
+#card h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(30px, 4vw, 48px); letter-spacing: .12em; }
+#card .hint, #card .seen { margin: .8rem 0 0; font-size: 12px; color: rgba(227,225,215,.5); }
+#card.chapter h2 { animation: paperIn 1.2s ease both; }
+#card.ending { cursor: default; }
+#card.ending .label { color: var(--seal); font-size: 16px; }
+#card.ending button { margin-top: 1.2rem; }
+
+/* ---------- 수첩·기록 창 ---------- */
+#drawer {
+  position: absolute; z-index: 11; top: 0; right: 0; bottom: 0; width: min(92vw, 26rem);
+  background: #1a2328; border-left: 1px solid rgba(169,194,174,.25); padding: 1.4rem 1.4rem 1rem;
+  display: flex; flex-direction: column; gap: 1rem; user-select: text;
+}
+#drawerBody { overflow: auto; flex: 1; }
+#drawer h2 { margin: 0 0 .8rem; font-family: var(--serif); font-weight: 500; font-size: 22px; }
+#drawer h3 { margin: 0 0 .6rem; font-size: 16px; color: var(--lamp); }
+#drawer h4 { margin: 1rem 0 .3rem; font-size: 13px; color: var(--fluoro); font-weight: 600; }
+#drawer ul { margin: 0; padding-left: 1.1rem; font-family: var(--serif); line-height: 1.7; }
+#drawer .empty { margin: 0; color: rgba(227,225,215,.45); font-size: 14px; }
+#drawer .log { max-height: none; font-family: var(--serif); font-size: 15px; line-height: 1.7; }
+#drawer .log p { margin: 0 0 .5rem; }
+#drawer .log b { color: var(--lamp); font-family: var(--sans); font-size: 13px; margin-right: .3rem; }
+#drawerClose { align-self: flex-start; }
+
+/* ---------- 타이틀 ---------- */
+#title { position: absolute; inset: 0; z-index: 12; background: var(--night); }
+#titleArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,16,.2), rgba(10,14,16,.85)); }
+#titleArt .ph-tag { z-index: 1; }
+#titleInner {
+  position: absolute; left: max(8vw, 1.5rem); bottom: max(12vh, 2rem); right: 1.5rem;
+  display: grid; gap: 1.2rem; justify-items: start;
+}
+#logo {
+  margin: 0; font-family: var(--serif); font-weight: 500; line-height: 1;
+  font-size: clamp(56px, 11vw, 132px); letter-spacing: .18em; color: var(--paper);
+  display: flex; gap: .3em;
+}
+#logo span:last-child {
+  color: var(--ink); background: var(--paper); padding: .06em .12em .1em .2em;
+  clip-path: polygon(4% 0, 100% 0, 100% 100%, 3% 100%, 0 82%, 4% 64%, 1% 45%, 4% 27%, 1% 10%);
+}
+#tagline { margin: 0; font-family: var(--serif); font-size: 17px; color: var(--fluoro); letter-spacing: .06em; }
+#tagline b { display: inline-block; min-width: 1.2em; margin: 0 .15em; font-weight: 500; font-size: 1.35em; color: var(--lamp); font-variant-numeric: tabular-nums; text-align: center; }
+#tagline b.bump { animation: caughtBump .7s ease; }
+@keyframes caughtBump { 0% { transform: scale(1.5); color: var(--seal); } 100% { transform: scale(1); } }
+#titleMenu { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .4rem; }
+#titleMenu #btnNew { background: transparent; color: var(--paper); border: 1px solid rgba(227,225,215,.4); }
+#endingCount { margin: 0; font-size: 12px; color: rgba(227,225,215,.5); }
+
+@media (max-width: 640px) {
+  :root { --panel-h: min(33vh, 270px); }
+  #portrait { width: 40vw; bottom: calc(var(--panel-h) - 6px); }
+  #portraitBack { width: 56vw; height: 36vh; left: -4vw; bottom: calc(var(--panel-h) - 6px); background: radial-gradient(ellipse 55% 40% at 50% 62%, rgba(224, 168, 74, .16), transparent 72%), linear-gradient(90deg, rgba(8, 11, 13, .9) 0%, rgba(8, 11, 13, .8) 55%, transparent 100%); }
+  #panel { min-height: var(--panel-h); padding-left: 1.1rem; padding-right: 1.1rem; }
+  #place { font-size: 13px; }
+  #topbar button { padding: .3rem .55rem; font-size: 12px; }
+  .match label { grid-template-columns: 1fr; gap: .3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- UI 개선 (2차) ---------- */
+#bg.fadein { animation: bgIn .45s ease both; }
+@keyframes bgIn { from { opacity: .15; } }
+#panel.context #text { opacity: .62; font-family: var(--serif); font-size: var(--fs-text); color: var(--paper); margin-bottom: .7rem; }
+.askHead { display: flex; align-items: center; gap: .6rem; margin: 0 0 .25rem; font-size: 14px; color: var(--fluoro); }
+.askHead .dots { color: var(--lamp); letter-spacing: .2em; font-size: 13px; }
+.askHead .count { color: rgba(227,225,215,.5); font-size: 13px; }
+.opt.done, .opt.tried { cursor: default; color: rgba(227,225,215,.38); background: rgba(36,49,58,.3); border-left-color: rgba(93,111,120,.4); }
+.opt.done small { display: inline; margin: 0 0 0 .6rem; color: rgba(169,194,174,.55); font-family: var(--sans); font-size: 12px; }
+.opt.tried { text-decoration: line-through; text-decoration-color: rgba(162,58,46,.7); }
+.opt.hit { border-left-color: var(--lamp); background: rgba(224,168,74,.18); }
+.opt.miss { border-left-color: var(--seal); background: rgba(162,58,46,.22); }
+#panel.shake { animation: shake .35s ease; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+.answer { flex-direction: column; gap: .4rem; align-items: stretch; }
+.answer label { font-size: 14px; color: var(--fluoro); }
+.answer .row { display: flex; gap: .5rem; flex-wrap: wrap; }
+.answer input {
+  background: repeating-linear-gradient(180deg, transparent 0 1.9rem, rgba(70,96,120,.3) 1.9rem calc(1.9rem + 1px)), var(--paper);
+  letter-spacing: .08em;
+}
+.toast { pointer-events: auto; cursor: pointer; }
+.toast i { font-style: normal; font-size: 12px; color: rgba(227,225,215,.5); }
+#paperWrap { background: rgba(5, 7, 9, .78); }
+@keyframes paperIn { from { opacity: 0; transform: translateY(14px) scale(.96) rotate(-1.5deg); } }
+/* 수첩 창: 종이 */
+#drawer.paperish { background: var(--paper); color: var(--ink); border-left: 0; box-shadow: -20px 0 50px rgba(0,0,0,.5); }
+#drawer.paperish h4 { border-top: 1px solid rgba(70,96,120,.25); padding-top: .6rem; }
+#drawer.paperish h2 { color: var(--ink); }
+#drawer.paperish h3 { color: var(--seal); }
+#drawer.paperish h4 { color: #4b5d66; }
+#drawer.paperish .empty { color: rgba(35,39,42,.45); }
+#drawer.paperish em { font-style: normal; font-size: 12px; padding: 0 .35rem; border: 1px solid currentColor; border-radius: 2px; margin-left: .3rem; color: #8a6a1f; }
+#drawer.paperish em.arrest { color: #2f5d44; }
+#drawer.paperish em.release { color: var(--seal); }
+#drawer.paperish .pg { font-size: 12px; color: rgba(35,39,42,.55); margin-right: .2rem; }
+#drawer.paperish #drawerClose { background: var(--ink); color: var(--paper); }
+
+/* 새로 시작 경고창 */
+#confirmWrap { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1rem; background: rgba(8, 11, 13, .72); }
+#confirmWrap.hidden { display: none; }
+#confirmBox { width: min(420px, 100%); padding: 1.4rem 1.4rem 1.2rem; background: var(--fog); border: 1px solid rgba(227, 225, 215, .18); border-top: 3px solid var(--seal); box-shadow: 0 10px 40px rgba(0, 0, 0, .55); }
+#confirmBox h2 { margin: 0 0 .6rem; font-family: var(--serif); font-weight: 500; font-size: 22px; }
+#confirmBox p { margin: 0 0 1.2rem; font-size: 15px; line-height: 1.6; color: rgba(227, 225, 215, .85); }
+#confirmBtns { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; }
+#confirmBtns button { min-height: 44px; padding: .5rem 1rem; font: inherit; color: var(--paper); background: transparent; border: 1px solid rgba(227, 225, 215, .35); cursor: pointer; }
+#confirmBtns button:hover { border-color: var(--lamp); }
+#confirmBtns .danger { border-color: var(--seal); background: rgba(162, 58, 46, .25); }
+#confirmBtns .danger:hover { background: rgba(162, 58, 46, .45); border-color: var(--seal); }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 무대: 배경·CG·인물 -->
+  <div id="stage" aria-hidden="true">
+    <div id="bg" class="layer"></div>
+    <div id="cg" class="layer hidden"></div>
+    <div id="portraitBack" class="hidden"></div>
+    <div id="portrait" class="hidden"></div>
+    <div id="vignette"></div>
+  </div>
+
+  <!-- 상단 -->
+  <header id="topbar" class="hidden">
+    <p id="place"></p>
+    <nav>
+      <button type="button" id="btnNotebook">수첩</button>
+      <button type="button" id="btnLog">기록</button>
+      <button type="button" id="btnMenu">타이틀로</button>
+    </nav>
+  </header>
+
+  <!-- 대사창 -->
+  <section id="panel" class="hidden" aria-live="polite">
+    <p id="speaker"></p>
+    <div id="text"></div>
+    <div id="interact"></div>
+    <span id="nextMark" aria-hidden="true"></span>
+  </section>
+
+  <!-- 종이(수첩 쪽·기사·편지) -->
+  <div id="paperWrap" class="hidden" role="dialog" aria-modal="true">
+    <article id="paper"></article>
+    <p class="paperHint">눌러서 계속</p>
+  </div>
+
+  <!-- 알림 도장 -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- 장 제목·엔딩 -->
+  <div id="card" class="hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- 새로 시작 경고창 -->
+  <div id="confirmWrap" class="hidden">
+    <div id="confirmBox" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+      <h2 id="confirmTitle">새로 시작할까요?</h2>
+      <p id="confirmDesc">이어하던 기록이 지워지고, 처음부터 다시 시작합니다. 지운 기록은 되돌릴 수 없습니다.</p>
+      <div id="confirmBtns">
+        <button type="button" id="confirmCancel">취소</button>
+        <button type="button" id="confirmOk" class="danger">지우고 새로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수첩·기록 창 -->
+  <aside id="drawer" class="hidden" role="dialog" aria-modal="true">
+    <div id="drawerBody"></div>
+    <button type="button" id="drawerClose">닫기</button>
+  </aside>
+
+  <!-- 타이틀 -->
+  <section id="title">
+    <div id="titleArt" class="layer"></div>
+    <div id="titleInner">
+      <h1 id="logo"><span>검은</span><span>장부</span></h1>
+      <p id="tagline" aria-live="polite">지금까지 잡은 범인 <b id="caughtN">0</b>명</p>
+      <div id="titleMenu">
+        <button type="button" id="btnContinue" class="hidden">이어하기</button>
+        <button type="button" id="btnNew">새로 시작</button>
+      </div>
+      <p id="endingCount"></p>
+    </div>
+  </section>
+</div>
+<script>
+// 《검은 장부》 엔진 코어: 장면 데이터 정의 + 진행기(Runner). 화면과 분리되어 자동 검증에도 쓴다.
+"use strict";
+
+const SCENES = {};
+const ORDER = [];
+
+function scene(id, title, lines) {
+  if (SCENES[id]) throw new Error("중복 장면: " + id);
+  SCENES[id] = { id, title, lines };
+  ORDER.push(id);
+}
+
+// ---- 줄(line) 만들기 ----
+const n = (text) => ({ t: "n", text });
+const say = (who, text) => ({ t: "say", who, text });
+const quote = (text) => ({ t: "quote", text });
+const note = (text, opt) => ({ t: "note", text, written: !!(opt && opt.written) });
+const when = (cond, ...lines) => ({ t: "when", cond, lines });
+const go = (target) => ({ t: "go", target });
+const choice = (opts) => ({ t: "choice", opts: opts.map(([label, to, extra]) => Object.assign({ label, to }, extra || {})) });
+const investigate = (places, after) => ({ t: "investigate", places: places.map(([label, to]) => ({ label, to })), after });
+const ev = (name) => ({ t: "ev", name });
+const decisive = (name, legal) => ({ t: "decisive", name, legal });
+const illegal = () => ({ t: "illegal" });
+const info = (name) => ({ t: "info", name });
+const trace = (text) => ({ t: "trace", text });
+const afterWork = () => ({ t: "afterWork" });
+const rebut = (cfg) => ({ t: "rebut", cfg });
+const weakFail = (okId, relId) => ({ t: "weakFail", okId, relId });
+const puzzleInput = (cfg) => ({ t: "input", cfg });
+const puzzleNotebook = (cfg) => ({ t: "notebook", cfg });
+const arrest = () => ({ t: "arrest" });
+const release = () => ({ t: "release" });
+const startDay = (day, target, kind) => ({ t: "startDay", day, target, kind });
+const murder = (name) => ({ t: "murder", name });
+const flag = (name) => ({ t: "flag", name });
+const table = (head, rows) => ({ t: "table", head, rows });
+const ledgerNames = () => ({ t: "ledgerNames" });
+const cg = (name) => ({ t: "cg", name });
+const bg = (name) => ({ t: "bg", name });
+const end = (num, title) => ({ t: "end", num, title });
+
+const hasDecisive = (s) => s.day.ev.some((e) => e.decisive);
+const evCount = (s) => s.day.ev.length;
+
+// 장(챕터) 첫 장면
+const CHAPTERS = {
+  "P-01": ["프롤로그", "풀려난 남자"],
+  "D1-01": ["1일차", "사기꾼과 상속자"],
+  "D2-01": ["2일차", "사채업자와 의원 아들"],
+  "D3-01": ["3일차", "원장과 회장"],
+  "F-01": ["최종장", "검은 장부"],
+};
+
+function newState() {
+  return {
+    trace: 0, notes: [], illegal: 0, illegalActs: [], killed: [], arrested: [],
+    page: 4, flags: {}, days: {}, casefile: [], ledgerPages: [],
+    day: { n: 0, target: "", kind: "", ev: [], info: [], visited: [], illegal: 0, presented: null, hub: null },
+  };
+}
+
+// ---- 입력 퍼즐 판정 (넉넉하게) ----
+function normalizeAnswer(raw, kind) {
+  const t = String(raw || "").trim().toLowerCase();
+  if (kind === "time") {
+    const digits = t.replace(/[^0-9]/g, "");
+    const pm = /오후|밤|저녁|pm/.test(t);
+    let hh, mm;
+    if (/[:시]/.test(t)) {
+      const m = t.match(/(\d{1,2})\s*[:시]\s*(\d{1,2})/);
+      if (m) { hh = +m[1]; mm = +m[2]; }
+    } else if (digits.length === 4 || digits.length === 3) {
+      hh = +digits.slice(0, digits.length - 2); mm = +digits.slice(-2);
+    }
+    if (hh === undefined) return "";
+    if (pm && hh < 12) hh += 12;
+    if (/시/.test(t) && !pm && hh === 11) hh = 23; // "11시 42분" = 대사 속 "열한 시 사십이 분"
+    return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+  }
+  if (kind === "code") return t.replace(/[^0-9a-z]/g, "");
+  return t.replace(/[\s.,!?~"'“”‘’]/g, "").replace(/(씨|님|기사님|기사)$/, "");
+}
+function checkAnswer(raw, cfg) {
+  const got = normalizeAnswer(raw, cfg.kind);
+  if (!got) return false;
+  return cfg.answers.some((a) => normalizeAnswer(a, cfg.kind) === got);
+}
+
+// ---- 진행기 ----
+// next()가 화면에 보일 사건(event)을 하나씩 돌려준다. 선택·퍼즐 사건에는 응답 함수로 답한다.
+class Runner {
+  constructor(save) {
+    this.s = save ? save.state : newState();
+    this.frames = [];
+    this.sceneId = null;
+    this.pending = null; // 응답을 기다리는 사건
+    this.queue = []; // 즉시 보여줄 사건(장 제목, 알림 등)
+    this.onSave = null;
+    this.visual = { bg: null, cg: null };
+    if (save) {
+      if (save.hub) this._showHub();
+      else this.jump(save.scene, true);
+    } else {
+      this.jump(ORDER[0]);
+    }
+  }
+
+  snapshot(hub) {
+    return { scene: this.sceneId, hub: !!hub, state: JSON.parse(JSON.stringify(this.s)), at: Date.now() };
+  }
+
+  jump(id, resumed) {
+    if (typeof id === "function") id = id(this.s);
+    const sc = SCENES[id];
+    if (!sc) throw new Error("없는 장면: " + id);
+    this.sceneId = id;
+    this.frames = [{ lines: sc.lines, i: 0 }];
+    this.visual.cg = null;
+    if (CHAPTERS[id]) this.queue.push({ type: "chapter", label: CHAPTERS[id][0], title: CHAPTERS[id][1] });
+    this.queue.push({ type: "scene", id, title: sc.title });
+    if (this.onSave) this.onSave(this.snapshot(false));
+  }
+
+  push(lines) { this.frames.push({ lines, i: 0 }); }
+
+  _showHub() {
+    const h = this.s.day.hub;
+    this.sceneId = h.scene;
+    this.frames = [];
+    const left = h.places.filter((p) => !this.s.day.visited.includes(p.to));
+    const all = h.places.map((p) => ({ label: p.label, to: p.to, visited: this.s.day.visited.includes(p.to) }));
+    this.pending = { type: "hub", places: left, all, used: this.s.day.visited.length, max: 3 };
+    this.queue.push({ type: "scene", id: h.scene, title: SCENES[h.scene].title, hub: true });
+    if (this.onSave) this.onSave(this.snapshot(true));
+  }
+
+  next() {
+    for (;;) {
+      if (this.queue.length) return this.queue.shift();
+      if (this.pending) return this.pending;
+      const f = this.frames[this.frames.length - 1];
+      if (!f) return this._sceneEnd();
+      if (f.i >= f.lines.length) { this.frames.pop(); continue; }
+      const line = f.lines[f.i++];
+      const ev = this._exec(line);
+      if (ev) {
+        if (ev.wait) this.pending = ev;
+        return ev;
+      }
+    }
+  }
+
+  _sceneEnd() {
+    const h = this.s.day.hub;
+    if (h) {
+      if (this.s.day.visited.length >= h.max) {
+        this.s.day.hub = null;
+        this.jump(h.after);
+      } else {
+        this._showHub();
+      }
+      return this.next();
+    }
+    const idx = ORDER.indexOf(this.sceneId);
+    const nextId = ORDER[idx + 1];
+    if (!nextId) throw new Error("다음 장면 없음: " + this.sceneId);
+    this.jump(nextId);
+    return this.next();
+  }
+
+  _exec(L) {
+    const s = this.s;
+    switch (L.t) {
+      case "n": case "say": case "quote":
+        return { type: "text", line: L };
+      case "note":
+        s.page += 1;
+        if (!L.written) (s.ledgerPages = s.ledgerPages || []).push({ page: s.page, text: L.text });
+        return { type: "note", line: L, text: L.text, page: s.page, written: L.written };
+      case "table": {
+        const rows = L.rows.filter((r) => r[0](s)).map((r) => r.slice(1));
+        return { type: "table", head: L.head, rows };
+      }
+      case "ledgerNames":
+        if (!s.arrested.length) return null;
+        return { type: "ledgerNames", names: s.arrested.slice() };
+      case "when":
+        if (L.cond(s)) this.push(L.lines);
+        return null;
+      case "go":
+        this.jump(L.target);
+        return null;
+      case "choice":
+        return { type: "choice", wait: true, options: L.opts.map((o) => ({ label: o.label, to: o.to, locked: o.locked ? !!o.locked(s) : false, lockedNote: o.lockedNote, raw: o })) };
+      case "investigate":
+        s.day.hub = { places: L.places, after: L.after, scene: this.sceneId, max: 3 };
+        this._showHub();
+        return null;
+      case "ev":
+        s.day.ev.push({ name: L.name, decisive: false });
+        return { type: "toast", kind: "ev", text: L.name };
+      case "decisive":
+        s.day.ev.push({ name: L.name, decisive: true, legal: L.legal });
+        return { type: "toast", kind: "decisive", text: L.name };
+      case "info":
+        s.day.info.push(L.name);
+        return { type: "toast", kind: "info", text: L.name };
+      case "illegal":
+        s.illegal += 1; s.day.illegal += 1; s.illegalActs.push(s.day.n);
+        return null;
+      case "trace":
+        s.trace += 1; s.notes.push(L.text);
+        return { type: "toast", kind: "trace", text: L.text };
+      case "afterWork":
+        return { type: "afterWork" };
+      case "startDay":
+        for (const e of s.day.ev) if (!s.casefile.includes(e.name)) s.casefile.push(e.name);
+        s.day = { n: L.day, target: L.target, kind: L.kind, ev: [], info: [], visited: [], illegal: 0, presented: null, hub: null };
+        s.days[L.day] = { target: L.target, kind: L.kind, result: null };
+        return null;
+      case "arrest":
+        s.days[s.day.n].result = "arrest"; s.arrested.push(s.day.target);
+        if (this.onArrest) this.onArrest(s.day.n, s.day.target); // 화면의 '잡은 범인' 집계용
+        return null;
+      case "release":
+        s.days[s.day.n].result = "release";
+        return null;
+      case "murder":
+        s.killed.push(L.name);
+        return null;
+      case "flag":
+        s.flags[L.name] = true;
+        return null;
+      case "cg":
+        this.visual.cg = L.name;
+        return { type: "cg", name: L.name };
+      case "bg":
+        return { type: "bg", name: L.name };
+      case "rebut":
+        return this._rebutEvent(L.cfg, 0, []);
+      case "weakFail": {
+        this.push([n("변호사가 증거 하나를 흔든다."), { t: "weakFail2", okId: L.okId, relId: L.relId }]);
+        return null;
+      }
+      case "weakFail2":
+        s.day.ev.pop();
+        this.jump(s.day.ev.length >= 2 ? L.okId : L.relId);
+        return null;
+      case "rebutRetry":
+        return this._rebutEvent(L.cfg, L.tries, L.tried);
+      case "rechoice":
+        return Object.assign({}, L.ev, { wait: true });
+      case "input":
+        return { type: "input", wait: true, cfg: L.cfg, tries: 0 };
+      case "inputRetry":
+        return { type: "input", wait: true, cfg: L.cfg, tries: L.tries };
+      case "notebook":
+        return { type: "notebook", wait: true, cfg: L.cfg, tries: 0 };
+      case "notebookRetry":
+        return { type: "notebook", wait: true, cfg: L.cfg, tries: L.tries };
+      case "end":
+        return { type: "end", wait: true, num: L.num, title: L.title };
+      default:
+        throw new Error("모르는 줄: " + L.t);
+    }
+  }
+
+  _rebutEvent(cfg, tries, tried) {
+    // 그날 증거 + 그날 단서 + 앞선 날 증거 + 수사 메모 중에서 고른다(오답 후보 섞기).
+    const all = [];
+    for (const e of this.s.day.ev) all.push({ name: e.name, group: "today", decisive: e.decisive });
+    for (const i of this.s.day.info) all.push({ name: i, group: "info" });
+    for (const c of this.s.casefile) all.push({ name: c, group: "past" });
+    for (const m of this.s.notes) all.push({ name: m, group: "memo" });
+    const items = all.filter((x, k) => !tried.includes(x.name) && all.findIndex((y) => y.name === x.name) === k);
+    const shown = all.filter((x, k) => all.findIndex((y) => y.name === x.name) === k).map((x) => Object.assign({}, x, { tried: tried.includes(x.name) }));
+    return { type: "rebut", wait: true, cfg, tries, tried, items, shown };
+  }
+
+  // ---- 응답 ----
+  choose(i) {
+    const p = this.pending; this.pending = null;
+    const o = p.options[i];
+    if (o.locked) {
+      this.push(o.raw.lockedLines(this.s).concat([{ t: "rechoice", ev: p }]));
+      return;
+    }
+    this.jump(o.to);
+  }
+  visit(to) {
+    this.pending = null;
+    this.s.day.visited.push(to);
+    this.jump(to);
+  }
+  isCorrect(name) {
+    const p = this.pending;
+    return !!(p && p.cfg.correct.includes(name) && this.s.day.ev.some((e) => e.name === name));
+  }
+  present(name) {
+    const p = this.pending; this.pending = null;
+    const cfg = p.cfg;
+    if (cfg.correct.includes(name) && this.s.day.ev.some((e) => e.name === name)) {
+      this.s.day.presented = name;
+      this.push(((cfg.okBy && cfg.okBy[name]) || []).concat(cfg.ok));
+      return true;
+    }
+    if (p.tries === 0) this.push(cfg.wrong.concat([{ t: "rebutRetry", cfg, tries: 1, tried: p.tried.concat([name]) }]));
+    else this.push(cfg.fail);
+    return false;
+  }
+  submit(text) {
+    const p = this.pending; this.pending = null;
+    if (checkAnswer(text, p.cfg)) { this.push(p.cfg.ok); return true; }
+    if (p.tries === 0) this.push(p.cfg.wrong.concat([{ t: "inputRetry", cfg: p.cfg, tries: 1 }]));
+    else this.push(p.cfg.fail);
+    return false;
+  }
+  submitNotebook(arr) {
+    const p = this.pending; this.pending = null;
+    const ok = p.cfg.answer.every((a, i) => arr[i] === a);
+    if (ok) { this.push(p.cfg.ok); return true; }
+    if (p.tries === 0) this.push(p.cfg.wrong.concat([{ t: "notebookRetry", cfg: p.cfg, tries: 1 }]));
+    else this.push(p.cfg.fail);
+    return false;
+  }
+  // 텍스트·표·알림 같은 사건은 next()가 돌려준 순간 소비된다.
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { SCENES, ORDER, CHAPTERS, Runner, newState, checkAnswer, normalizeAnswer };
+}
+
+</script>
+<script>
+  // ===== 프롤로그 — 풀려난 남자 =====
+  scene("P-01", "취조실, 8일 전", [
+    n("형광등 하나가 깜빡인다. 고치라고 한 지 석 달째다."),
+    n("맞은편에 고태수가 앉아 있다. 마흔둘. 주점 사장. 두 달 전, 자기 가게에서 스물다섯 살 대학생 김민석을 때려 죽였다."),
+    n("목격자는 셋이었다. 지금은 아무도 없다. 둘은 진술을 바꿨고, 하나는 연락이 끊겼다."),
+    say("고태수", "형사님, 얼굴 펴세요. 왜 그렇게 보세요. 애가 술 취해서 넘어진 걸 제가 어쩌라고."),
+    say("나", "김민석 씨 갈비뼈 세 개가 부러졌습니다. 넘어져서는 그렇게 안 됩니다."),
+    say("고태수", "그럼 증거를 가져오시든가."),
+    n("그가 웃는다. 입만 웃는다."),
+    n("벽의 거울에 내 얼굴이 비친다. 그 뒤에는 반장님이 있다. 보이지는 않지만 알고 있다."),
+    choice([
+      ["녹음기를 끈다", "P-01a"],
+      ["녹음기를 켜 둔다", "P-01b"],
+    ]),
+  ]);
+  scene("P-01a", "", [
+    n("나는 녹음기 버튼을 누른다. 빨간 불이 꺼진다."),
+    say("나", "이제 기록 안 됩니다. 하고 싶은 말 해 보세요."),
+    say("고태수", "하하. 이런 거 드라마에서만 하는 줄 알았는데."),
+    go("P-01c"),
+  ]);
+  scene("P-01b", "", [
+    n("나는 녹음기를 그대로 둔다. 고태수가 녹음기를 힐끔 보더니, 자기 손으로 끄러 손을 뻗는다. 수갑이 책상에 걸려 닿지 않는다."),
+    say("고태수", "에이, 끄죠. 마지막은 그냥 우리끼리 얘기해요."),
+    n("나는 녹음기를 끈다. 이런 자도 언젠가는 뭔가 흘린다."),
+    go("P-01c"),
+  ]);
+  scene("P-01c", "", [
+    say("고태수", "나가면요, 한 달은 숨어 있을 거예요. 기자들도 성가시고. 송현저수지 아세요? 북쪽 끝에 우리 삼촌 낚시 컨테이너가 있어요. 거기서 붕어나 잡으려고."),
+    say("나", "그 얘기를 왜 저한테 합니까."),
+    say("고태수", "어차피 형사님은 못 오시잖아요. 오실 이유가 없으니까."),
+    n("그가 수갑 찬 손을 책상 위에 가지런히 올린다. 기도하는 사람처럼."),
+    n("그 말은 조서에 적지 않았다. 적을 이유가 없었다. 풀려날 사람이 어디서 낚시를 하든, 사건과는 상관이 없으니까."),
+  ]);
+  scene("P-02", "강력계 사무실, 같은 날 저녁", [
+    n("석방 서류가 내 책상 위에 있다. 검찰 회신은 한 줄이다. 혐의 소명 부족."),
+    say("서명철", "서명해."),
+    say("나", "반장님."),
+    say("서명철", "나도 알아. 삼촌이 시의원이고, 증인 셋이 한 주 만에 입을 다물었어. 돈이 돌았겠지. 근데 증명을 못 하잖아. 증명을."),
+    n("반장님이 볼펜을 내 쪽으로 밀어 둔다. 손등에 힘줄이 서 있다."),
+    say("서명철", "이번 달만 세 번째다. 내가 이 짓을 몇 년째 하는지 아냐."),
+    say("윤하린", "반장님, 목격자 한 명 아직 못 찾았잖아요. 일주일만 더…"),
+    say("서명철", "일주일 더 잡아두면 불법 구금이야, 윤 형사. 그걸 또 저쪽 변호사가 물고 늘어지고."),
+    n("윤하린이 입을 다문다. 반장님 말이 맞다. 그게 더 기분 나쁘다."),
+    choice([
+      ["말없이 서명한다", "P-02a"],
+      ["\"제 이름으로 내보내는 겁니다\"", "P-02b"],
+    ]),
+  ]);
+  scene("P-02a", "", [
+    n("나는 서명한다. 강도현. 십 년 동안 쓴 이름인데 오늘은 획이 많다고 느낀다."),
+    go("P-02c"),
+  ]);
+  scene("P-02b", "", [
+    flag("p02b"),
+    say("나", "제 이름으로 내보내는 겁니다."),
+    say("서명철", "그래. 네 이름이고 내 도장이야. 그게 우리 둘이 한 일이야."),
+    n("나는 서명한다. 반장님이 그 옆에 도장을 누른다. 세게."),
+    go("P-02c"),
+  ]);
+  scene("P-02c", "", [
+    n("고태수는 그날 밤 여덟 시에 나갔다. 정문 앞에 검은 세단이 기다리고 있었다. 그는 차에 타기 전에 경찰서를 한 번 돌아보았다. 웃고 있었는지는 모르겠다. 너무 멀었다."),
+    afterWork(),
+    n("집에 와서 불을 끄고 눕는다. 고태수가 수갑 찬 손을 가지런히 올리던 모습이 천장에 붙어 있다. 김민석의 어머니는 오늘 밤 뉴스를 봤을까."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+  ]);
+  scene("P-03", "집, 8일 뒤 아침", [
+    n("휴대폰이 운다. 새벽 5시 40분. 요즘은 잠이 안 올 것 같은 밤에도, 눈을 감았다 뜨면 아침이다. 꿈도 안 꾼다."),
+    say("윤하린", "선배님, 송현저수지요. 고태수가 죽었어요."),
+    n("나는 일어나 앉는다. 송현저수지. 그 이름을 누구에게 들었는지 기억하는 데 일 초도 걸리지 않는다."),
+    say("나", "북쪽 끝 컨테이너?"),
+    say("윤하린", "…네. 어떻게 아셨어요?"),
+    say("나", "취조 때 본인이 말했어. 기록은 안 했고."),
+    n("수화기 너머가 잠깐 조용하다."),
+    say("윤하린", "바로 오세요. 기자들 벌써 왔어요."),
+  ]);
+  scene("P-04", "송현저수지 북쪽 컨테이너", [
+    n("물안개가 낮게 깔려 있다. 폴리스 라인 안쪽, 컨테이너 문이 반쯤 열려 있다. 안에서 문정우 검시관이 무릎을 꿇고 있다."),
+    say("문정우", "왔어? 들어와. 아무것도 만지지 말고."),
+    choice([
+      ["시신부터 본다", "P-04a"],
+      ["책상 위 종이부터 본다", "P-04b"],
+    ]),
+  ]);
+  scene("P-04a", "", [
+    n("고태수는 바닥에 엎드려 있다. 낚시 의자가 넘어져 있고, 떡밥이 아직 통에 반쯤 남아 있다."),
+    say("문정우", "둔기. 옆구리랑 가슴. 갈비뼈가 오른쪽만 세 개 부러졌어. 사망 추정은 새벽 1시에서 3시."),
+    say("나", "세 개."),
+    say("문정우", "김민석이랑 같아. 같은 자리, 같은 개수. 우연은 아니겠지."),
+    n("그리고 나는 책상 위를 본다."),
+    go("P-04c"),
+  ]);
+  scene("P-04b", "", [
+    n("접이식 책상 위에 종이 한 장이 놓여 있다. 자로 잰 듯 반듯하다. 그런 다음에 나는 시신을 본다. 오른쪽 갈비뼈 세 개. 김민석과 같다."),
+    go("P-04c"),
+  ]);
+  scene("P-04c", "", [
+    n("손바닥만 한 종이다. 왼쪽 가장자리가 고르지 않게 뜯겨 있고, 가로줄이 인쇄돼 있다. 그 위에 정자체로 두 줄이 적혀 있다."),
+    note("고태수. 김민석을 때려 죽이고, 웃었다."),
+    n("글씨에 특징이 없다. 자를 대고 쓴 것처럼 반듯하다."),
+    say("문정우", "지문 없어. 장갑 끼고 썼어. 그리고 이거 봐. 오른쪽 아래 구석에 쪽 번호가 인쇄돼 있어. 5. 오준석 현장이 1이었고, 그다음이 2, 3, 4까지 나왔고. 같은 놈이네."),
+    say("나", "몇 번까지 나올까요?"),
+    say("문정우", "얇은 수첩은 아니겠지."),
+    say("윤하린", "결국 또 나왔네요."),
+    say("나", "알아. 넷까지는 위에서 덮었지."),
+    say("윤하린", "이번엔 못 덮어요. 기자가 벌써 와 있어요."),
+    n("나는 컨테이너 안을 둘러본다. 창문은 없다. 길에서는 물안개 때문에 보이지도 않는다. 삼촌 명의라 등기부를 뒤져도 고태수 이름은 안 나온다."),
+    n("범인은 고태수가 여기 있다는 걸 알았다."),
+    n("그 말을 들은 사람은 두 명이다. 나, 그리고 유리 뒤의 반장님."),
+    trace("조서에 없는 은신처"),
+  ]);
+  scene("P-05", "폴리스 라인 밖", [
+    n("라인 밖에서 누군가 손을 흔든다. 최유나 기자다. 우비 모자 밑으로 앞머리가 젖어 있다."),
+    say("최유나", "강 형사님! 한 마디만요. 고태수 맞죠? 풀려난 지 딱 여드레예요."),
+    say("나", "확인해 드릴 수 없습니다."),
+    say("최유나", "그럼 이것만요. 저도 여기 오는 데 두 시간 헤맸어요. 가족도 모르는 데래요. 근데 범인은 어떻게 알았을까요?"),
+    n("나는 대답하지 않는다. 그녀도 대답을 기대한 것 같지는 않다."),
+    say("최유나", "경찰 안에 있는 거죠. 아니면 경찰 안에서 흘리는 사람이 있거나."),
+    say("최유나", "그리고 하나 더요. 다섯 번째죠? 앞의 넷도 다 알아요. 내일 아침 여섯 시에 기사 나가요."),
+  ]);
+  scene("P-05b", "다음 날 아침, 최유나의 기사", [
+    n("휴대폰 알림이 연달아 울린다. 강력계 단톡방, 서장실, 어머니."),
+    quote("「장부」의 다섯 번째 처단… 경찰, 반년간 연쇄살인 덮었다\n\n지난 반년 동안 이 도시에서 4명이 잇따라 살해됐다. 네 사람에게는 공통점이 있다. 모두 같은 경찰서 강력계가 수사했다가 풀어준 사람들이다.\n\n1. 오준석(41). 음주운전 사망 사고, 무혐의. 6개월 전 하천 둔치에서 발견.\n2. 한성례(58). 노인 상대 투자 사기, 증거 불충분. 4개월 전 자택에서 발견.\n3. 진상필(47). 직원 폭행 사망, 불기소. 2개월 전 공장 창고에서 발견.\n4. 염태규(39). 연인 폭행 상해, 피해자 진술 철회로 불기소. 1개월 전 지하주차장에서 발견.\n\n현장에는 매번 같은 수첩에서 찢은 종이가 남아 있었다. 종이에는 정자체로 피해자의 이름과 '죄'가 적혀 있었다. 경찰은 이 사실을 한 번도 공개하지 않았고, 사건은 서로 다른 팀에 나뉘어 따로 처리됐다.\n\n그리고 어제, 다섯 번째 종이가 나왔다. 본지는 범인을 '장부'라고 부르기로 한다. 장부는 죄인의 이름을 적는다. 경찰이 놓아준 이름만 적는다."),
+    n("넷 다 우리 계 사건이었다. 한 번씩은 화이트보드에 붙었던 얼굴들이다. 강력계 사람이면 누구나 알던 이름이다. 나도, 반장님도, 윤하린도."),
+  ]);
+  scene("P-06", "강력계 사무실, 오후", [
+    n("반장님은 사진을 오래 본다. 찢긴 종이 사진이다."),
+    say("서명철", "웃었다라."),
+    say("나", "반장님도 들으셨죠. 취조 때. 송현저수지 얘기."),
+    say("서명철", "들었지. 유리 뒤에서 다 듣는 게 내 일이니까."),
+    n("반장님이 사진을 내려놓는다."),
+    say("서명철", "솔직히 말할까. 안타깝다는 생각이 안 든다. 그런 놈은…"),
+    n("말을 멈춘다. 그리고 아무 일도 없었다는 듯 서류 더미를 내 쪽으로 밀어 둔다."),
+    say("서명철", "그 기사 때문에 청이 뒤집혔다. 넷까지는 서장님이 팀별로 조용히 처리하라고 했어. 다섯은 못 덮지. 청에서 전담팀 꾸리래. 너랑 윤 형사. 내가 지휘한다."),
+    say("윤하린", "넷이나 같은 종이가 나왔는데 어떻게 덮어요?"),
+    say("서명철", "처음 둘은 유족이 남긴 협박 편지인 줄 알았다. 팀도 달랐고. 세 번째에서야 누가 쪽 번호를 맞춰 봤지. 그때 서장님 승진 심사가 걸려 있었어. '연쇄'라는 단어는 보고서에 쓰지 말라더라."),
+    say("윤하린", "이건 뭐예요?"),
+    say("서명철", "최근 반년 사이 우리 관할에서 혐의가 있는데도 빠져나간 놈들. 여섯 명 추렸다. 장부가 다음에 노릴 만한 놈들이지. 앞의 다섯도 이 기준이면 다 명단에 있었을 거다."),
+    say("나", "지켜 주자는 겁니까."),
+    say("서명철", "잡아넣자는 거다. 법으로. 구치소에 있는 놈은 장부도 못 건드리겠지. 들어가야 할 놈이 들어가고, 죽을 놈도 안 죽고."),
+    say("윤하린", "감시를 붙이면요? 여섯 명뿐인데."),
+    say("서명철", "요청했다. 청이 거절했어. 범죄자 경호에 쓸 인력은 없단다. 그리고 여섯 중 셋은 변호사를 통해서 따로 거절했다. 경찰이 붙으면 그게 낙인이라나."),
+    say("윤하린", "그럼 여섯 명을 저희 둘이요?"),
+    say("서명철", "인력이 없어. 영장도 하루 한 건이 고작이고. 하루에 둘씩 보고 하나를 골라. 고르는 건 네가 해."),
+    n("나는 명단을 펼친다. 여섯 개의 이름이 있다. 사진 속 얼굴들이 하나같이 편안해 보인다."),
+    afterWork(),
+    n("퇴근길 차창에 여섯 얼굴이 겹친다. 내일부터 하루에 하나를 고른다. 고르지 않은 사람은 오늘처럼 편하게 잘 것이다."),
+    n("나는 오늘도 잠이 올 것 같지 않다."),
+    go("D1-01"),
+  // ===== 1일차 — 사기꾼과 상속자 =====
+  ]);
+  scene("D1-01", "강력계 회의실, 오전 8시", [
+    n("화이트보드에 사진 두 장이 붙어 있다."),
+    say("서명철", "오늘은 이 둘이다. 왼쪽, 장민구. 공인중개사. 신축 빌라 전세로 서른 가구를 털었어. 피해액 삼십오억. 집주인은 해외로 튀고 이놈은 몰랐다고 했지."),
+    say("윤하린", "6개월 전에 무혐의 나온 사건이죠. 피해자 한 분이 그 뒤에… 집을 나가셨어요. 아이 둘 데리고."),
+    say("서명철", "오른쪽, 차정훈. 태강건설 회장 손자. 석 달 전에 수행 기사를 두들겨 패서 안와뼈가 나갔어. 기사는 자기가 넘어졌다고 진술을 바꿨고. 합의금이 얼마였는지는 나도 몰라."),
+    say("윤하린", "그 뒤로도 기사가 두 번 바뀌었대요. 둘 다 그만둠 사유는 '개인 사정'."),
+    say("서명철", "장민구는 뒷배가 없다. 증거 두어 개만 제대로 잡아도 영장 나온다. 차정훈은 다르지. 변호사가 다섯이야. 어중간한 걸로 들이밀면 오후에 잡아서 저녁에 내보낸다."),
+    n("반장님이 나를 본다."),
+    say("서명철", "골라."),
+    choice([
+      ["장민구를 조사한다", "D1-A01"],
+      ["차정훈을 조사한다", "D1-B01"],
+    ]),
+  // ----- A. 장민구 루트 -----
+  ]);
+  scene("D1-A01", "차 안", [
+    startDay(1, "장민구", "weak"),
+    say("윤하린", "장민구요. 잘 고르셨어요. 확실히 넣을 수 있는 쪽이니까."),
+    say("나", "차정훈은?"),
+    say("윤하린", "…다음에요. 다음이 있을 거예요."),
+    n("해가 지기 전에 세 곳을 돌 수 있다."),
+    investigate([
+      ["장민구 공인중개사무소", "D1-A1"],
+      ["피해자 모임(동네 교회 지하)", "D1-A2"],
+      ["대출 은행 지점", "D1-A3"],
+      ["장민구 자택 아파트", "D1-A4"],
+    ], "D1-A05"),
+  ]);
+  scene("D1-A1", "공인중개사무소", [
+    n("사무실 유리문에 '임시 휴업' 종이가 붙어 있다. 안에서 여직원 하나가 상자에 서류를 담고 있다."),
+    say("여직원", "사장님 안 계세요. 저는 오늘까지만 나오기로 해서요."),
+    say("나", "그 상자는 어디로 가죠?"),
+    say("여직원", "파쇄하라고… 하셨는데요."),
+    n("그녀가 상자를 내려놓는다. 맨 위에 계약서 사본이 있다. 임대인 이름은 같고, 날짜만 다른 계약서가 열두 장이다. 같은 집을 열두 번 팔았다는 뜻이다."),
+    say("여직원", "저는요, 진짜 몰랐어요. 도장만 찍으라고 해서…"),
+    ev("중복 계약서"),
+  ]);
+  scene("D1-A2", "피해자 모임", [
+    n("교회 지하에 접이식 의자 서른 개가 깔려 있다. 아동용 크레파스가 한쪽에 굴러다닌다."),
+    say("피해자 대표", "경찰이 또 왔네. 이번엔 뭐 물어보시게요. 저희가 몇 번을 말했는데."),
+    say("윤하린", "이번엔 잡으러 왔어요."),
+    n("대표가 한참 윤하린을 본다. 그리고 휴대폰을 내민다."),
+    say("피해자 대표", "계약하던 날 녹음한 거예요. 집주인이 튈 거라는 건 장민구도 알고 있었어요. '어차피 여긴 경매 넘어가면 끝이야' 하는 거 들리죠? 전화 끊은 줄 알고 한 말이에요."),
+    ev("계약 당일 녹음"),
+  ]);
+  scene("D1-A3", "대출 은행 지점", [
+    say("지점장", "고객 금융 정보는 영장 없이 못 드립니다. 형사님도 아시잖아요."),
+    say("나", "영장은 오늘 안 나옵니다."),
+    say("지점장", "그럼 내일 오시면 되죠."),
+    n("내일은 없다. 오늘 하루를 여기서 한 칸 썼다. (증거 없음)"),
+  ]);
+  scene("D1-A4", "장민구 자택 아파트", [
+    n("경비실 아저씨가 택배 상자를 가리킨다."),
+    say("경비원", "그 집이요? 어제 이민가방이 세 개나 왔어요. 내일모레 이사 간다는데 이삿집 차는 안 불렀더라고."),
+    n("상자 위 송장에 여행사 이름이 찍혀 있다. 필리핀 마닐라 편도 전자 항공권 안내문."),
+    ev("출국 준비 정황"),
+  ]);
+  scene("D1-A05", "체포", [
+    n("장민구는 저녁 일곱 시, 아파트 지하 주차장에서 캐리어를 끌고 나오다가 잡혔다."),
+    say("장민구", "아니, 저는 중개만 한 거라니까요! 집주인한테 가셔야죠!"),
+    say("윤하린", "집주인은 마닐라에 있죠. 거기 가시려던 거 아니에요?"),
+    say("장민구", "근데요 형사님, 집주인이 외국으로 튄 거, 저도 나중에 알았어요. 저도 피해자예요."),
+    when(s => evCount(s) < 2, go("D1-A07")),
+    rebut({
+      correct: ["계약 당일 녹음", "출국 준비 정황"],
+      wrong: [say("장민구", "그건 직원이 서류를 잘못 만든 거죠. 저랑 무슨 상관이에요.")],
+      fail: [weakFail("D1-A06", "D1-A07")],
+      ok: [n("장민구의 입이 닫힌다."), go("D1-A06")],
+    }),
+  ]);
+  scene("D1-A06", "구속", [
+    arrest(),
+    n("밤 열 시, 구속영장이 발부됐다. 유리 뒤에서 반장님이 나오며 내 어깨를 한 번 친다."),
+    say("서명철", "하나는 넣었다."),
+    afterWork(),
+    n("퇴근길에 피해자 대표에게서 문자가 온다. '감사합니다.' 다섯 글자. 차정훈의 얼굴이 잠깐 떠오른다. 그래도 오늘은 하나를 넣었다."),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D1-R1"),
+  ]);
+  scene("D1-A07", "석방", [
+    release(),
+    n("변호사는 밤 아홉 시에 왔다. 남은 증거로는 영장이 기각됐다."),
+    n("장민구는 취조실을 나서다 문 앞에서 돌아본다. 유리 쪽을 한 번, 나를 한 번."),
+    say("장민구", "오늘 비행기는 놓쳤으니까 내일 첫 비행기 타요. 출국금지는 안 걸렸잖아요. 오늘 밤은 공항 앞 캡슐호텔에서 자요. 22번. 찾아오시든가."),
+    say("윤하린", "…끝까지 저러네요. 출국금지는 내일 아침에야 나와요. 첫 비행기보다 늦게."),
+    afterWork(),
+    n("피해자 대표의 문자에는 아직 답하지 못했다. 감사하다는 말을 들을 일이 아니게 됐다. 캡슐호텔 22번. 눈을 감아도 그 숫자가 떠 있다."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D1-R4"),
+  // ----- B. 차정훈 루트 -----
+  ]);
+  scene("D1-B01", "차 안", [
+    startDay(1, "차정훈", "strong"),
+    say("윤하린", "차정훈이요? 선배님, 솔직히 말해도 돼요?"),
+    say("나", "해."),
+    say("윤하린", "저도 이쪽이에요. 장민구는 다른 팀도 잡을 수 있어요. 차정훈은 우리 아니면 아무도 안 건드려요."),
+    n("그녀가 수첩을 펼친다."),
+    say("윤하린", "사건 당일 차에 블랙박스가 있었는데 메모리 카드가 없어졌대요. 회사는 고장 난 거라고 하고요. 그게 있으면 변호사 다섯이어도 못 빠져나가요."),
+    investigate([
+      ["태강건설 본사", "D1-B1"],
+      ["피해 기사 이상철 입원 병원", "D1-B2"],
+      ["회사 지정 정비소", "D1-B3"],
+      ["차정훈 자택", "D1-B4"],
+    ], "D1-B05"),
+  ]);
+  scene("D1-B1", "태강건설 본사", [
+    n("로비 천장이 삼 층 높이다. 안내 데스크 직원이 전화를 한 통 걸고 나서, 비서실 직원 하나가 내려온다."),
+    say("비서 오지수", "상무님은 오늘 일정이 있으셔서요. 저도 오래는 못 드립니다."),
+    say("나", "그날 차에 타셨죠. 조수석에."),
+    say("비서 오지수", "…저는 그날 너무 놀라서 기억이 잘…"),
+    say("윤하린", "기사님이 얼굴을 몇 번 맞았는지는요?"),
+    say("비서 오지수", "세 번이요."),
+    n("대답이 너무 빨리 나왔다. 그녀가 자기 입을 손으로 막는다."),
+    say("비서 오지수", "아니에요. 제가 본 건 아니고요. 그냥… 저 올라가 봐야 해요."),
+    ev("비서의 흔들린 진술"),
+  ]);
+  scene("D1-B2", "병원", [
+    n("이상철은 창가 침대에 있다. 왼쪽 눈 아래가 아직 누렇다. 병실은 1인실이다. 기사 월급으로는 못 쓰는 방이다."),
+    say("이상철", "합의했습니다. 더 드릴 말은 없어요."),
+    say("나", "말 안 하셔도 됩니다. 그냥 하나만 여쭐게요. 후회하세요?"),
+    n("이상철이 창밖을 본다. 한참 뒤에 입을 연다."),
+    say("이상철", "딸이 고등학생입니다. 그 돈이면 대학은 보내요."),
+    say("나", "그래서 후회하세요?"),
+    say("이상철", "…블랙박스 카드요. 제가 빼서 정비소 김 사장한테 맡겼어요. 회사가 날 자르면 쓰려고. 안 잘렸으니까 안 썼고요. 김 사장한테 '상철이가 주라고 했다'고 하세요. 그럼 줄 겁니다."),
+    info("정비소 암호 확보"),
+  ]);
+  scene("D1-B3", "정비소", [
+    n("김 사장이 기름 묻은 손을 바지에 닦으며 나를 훑어본다."),
+    say("김 사장", "경찰이 정비소엔 왜요. 누가 보내서 왔소?"),
+    puzzleInput({
+      prompt: "나를 보낸 사람의 이름",
+      answers: ["상철", "상철이", "이상철"],
+      wrong: [say("김 사장", "모르는 이름인데. 그럼 할 얘기도 없소."), n("그가 다시 차 밑으로 들어가려다 멈춘다. 한 번은 더 말할 틈이 있다.")],
+      ok: [
+    say("나", "상철이가 주라고 했습니다."),
+    n("김 사장이 기름 묻은 장갑을 벗는다. 공구함 맨 아래 칸에서 비닐로 싸인 작은 카드를 꺼낸다."),
+    say("김 사장", "난 이거 안 봤어요. 보면 뭔가 해야 할 것 같아서."),
+    n("차 안에서 윤하린의 노트북으로 영상을 튼다. 뒷자리에서 차정훈이 골프채를 든다. 소리는 더 분명하다. 웃음소리까지."),
+    say("윤하린", "이거면 돼요."),
+    decisive("블랙박스 원본", true),
+      ],
+      fail: [
+    say("김 사장", "블랙박스요? 태강 차는 다 본사에서 관리해요. 우린 모르죠."),
+    n("그가 눈을 피한다. 뭔가 있다. 하지만 그걸 꺼내게 할 말을 나는 아직 모른다. (증거 없음)"),
+      ],
+    }),
+  ]);
+  scene("D1-B4", "차정훈 자택", [
+    n("한남동 담장은 사람 키보다 두 배 높다. 차고 문이 반쯤 열려 있고, 안에 사건 당일의 검은 세단이 보인다. 수리를 마친 듯 새것처럼 빛난다."),
+    n("경비원이 교대 중이다. 삼 분이면 된다."),
+    say("윤하린", "선배님. 안 돼요. 영장 없이 들어가면 거기서 뭘 찾아도 증거가 안 돼요."),
+    // ▶ 선택 (불법 기회)
+    choice([
+      ["담을 넘는다", "D1-B4a"],
+      ["돌아선다", "D1-B4b"],
+    ]),
+  ]);
+  scene("D1-B4a", "", [
+    n("차량 블랙박스는 새것으로 바뀌어 있다. 대신 조수석 글로브박스에 예전 본체가 처박혀 있다. 카드 슬롯은 비었지만 내장 메모리가 있는 모델이다. 나는 그걸 주머니에 넣는다."),
+    n("담을 다시 넘어오니 윤하린이 차 옆에 서 있다. 내 손을 보지 않는다."),
+    say("윤하린", "이거 어떻게 제출하실 거예요."),
+    say("나", "익명 제보로 들어온 걸로 한다."),
+    say("윤하린", "제가 거짓말을 해야 하겠네요."),
+    say("나", "넌 못 봤어. 아무것도."),
+    n("그녀는 대답하지 않고 운전석에 탄다."),
+    decisive("블랙박스 내장 영상", false), illegal(),
+  ]);
+  scene("D1-B4b", "", [
+    say("나", "가자."),
+    say("윤하린", "…고마워요."),
+    n("차고 문이 닫힌다. 문 너머에 있는 걸 나는 끝내 보지 못한다. (증거 없음)"),
+  ]);
+  scene("D1-B05", "체포와 취조", [
+    n("차정훈은 청담동 레스토랑 앞에서 잡혔다. 맞은편 자리에 여자가 두 명 있었고, 그는 수갑을 차면서도 그쪽에 손을 흔들었다."),
+    n("취조실. 유리 뒤에는 반장님, 내 옆에는 윤하린."),
+    say("차정훈", "변호사 올 때까지 아무 말 안 할 거예요. 아, 하나만. 여기 커피는 여전히 이래요?"),
+    when(s => !hasDecisive(s), go("D1-B07")),
+    say("차정훈", "아, 하나는 말해 줄게요. 골프채는 들고만 있었어요. 기사님이 혼자 넘어지신 거예요. 술을 좀 드셨더라고."),
+    rebut({
+      correct: ["블랙박스 원본", "블랙박스 내장 영상", "비서의 흔들린 진술"],
+      wrong: [say("차정훈", "그게 뭐요? 그거랑 내가 때렸다는 거랑 무슨 상관인데요."), n("그가 의자에 등을 기댄다.")],
+      fail: [n("변호사 다섯이 도착한다. 맨 앞의 변호사가 블랙박스 영상을 어디서 구했는지부터 묻는다. 한 시간 동안 우리는 영상의 출처만 설명했다. 골프채 이야기는 한 번도 나오지 않았다."), go("D1-B07")],
+      ok: [go("D1-B06")],
+    }),
+  ]);
+  scene("D1-B06", "구속", [
+    arrest(),
+    n("나는 노트북을 돌려 화면을 보여 준다. 골프채가 올라가는 장면에서 멈춘다."),
+    say("차정훈", "…이거 어디서."),
+    say("나", "보시다시피 웃고 계시더군요."),
+    n("변호사 다섯이 와서 두 시간 동안 복도에서 전화를 돌렸다. 자정에 영장이 나왔다."),
+    say("서명철", "입을 꽉 다물고 들어가더라. 오늘은 소주 한잔 해도 되겠다."),
+    afterWork(),
+    n("샤워를 해도 골프채 소리가 귀에 남아 있다. 그래도 그 소리는 이제 법정에서 울린다. 이상철의 딸은 대학에 갈 수 있을까."),
+    when(s => s.day.illegal > 0, n("익명 제보 서류에 서명한 손이 조금 무겁다.")),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D1-R2"),
+  ]);
+  scene("D1-B07", "석방", [
+    release(),
+    when(s => !hasDecisive(s), n("증거는 비서의 흔들린 진술 하나뿐이다. 변호사들이 오는 데 삼십 분이 걸렸다.")),
+    n("변호사들이 서류를 챙기는 사이, 차정훈은 심심했는지 말이 많아졌다."),
+    say("차정훈", "형사님들 몇 시에 퇴근해요? 난 오늘 한남동 안 들어가요. 아버지 얼굴 보기 싫어서. 성수동에 작업실이 하나 있거든요. 옥상에 온실 있는 데. 거긴 아버지도 몰라요. 비서도 몰라요."),
+    say("윤하린", "그걸 왜 우리한테 말해요?"),
+    say("차정훈", "자랑하려고요. 맞다, 창문 열어 두고 자요. 얼른 오세요, 잡으러."),
+    n("밤 아홉 시, 그는 걸어서 나갔다. 변호사 하나가 나에게 명함을 건넨다. 다음에는 여기로 먼저 연락하라고."),
+    n("반장님은 유리 뒤에서 나오지 않는다. 문을 열어 보니 불 꺼진 방에 혼자 서 있다."),
+    say("서명철", "누구 하나는 벌을 받아야 하는데 말이야."),
+    afterWork(),
+    n("차정훈은 걸어서 나갔다. 변호사 명함은 아직 내 주머니에 있다. 불을 꺼도 그가 한 말이 머릿속을 돈다. 성수동 옥상, 온실, 열어 둔 창문."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D1-R3"),
+  // ----- 1일차 결과 (다음 날 아침) -----
+  ]);
+  scene("D1-R1", "장민구 구속 → 차정훈은 풀려 있다", [
+    n("아침 뉴스. 최유나의 단독이다."),
+    say("최유나(뉴스)", "태강건설 차정훈 상무가 어제 새벽, 새로 고용한 수행 기사에게 욕설과 함께 물건을 던지는 영상이 입수됐습니다. 기사는 오늘 아침 사직서를 냈습니다."),
+    n("윤하린이 화면을 끈다."),
+    say("윤하린", "다음에 잡으면 된다고 했는데. 그 다음이 이런 거면…"),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("D2-01"),
+  ]);
+  scene("D1-R2", "차정훈 구속", [
+    n("반장님이 신문을 내 책상에 던진다. 1면이다. 재벌 3세 구속."),
+    say("서명철", "장민구는 어제 저녁 비행기 타고 날랐다. 마닐라. 삼십 가구는… 모르지. 하나를 얻으면 하나를 잃는 거지."),
+    when(s => s.illegal >= 1, n("윤하린은 아침 내내 나에게 커피를 묻지 않았다. 매일 묻던 사람이다.")),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("D2-01"),
+  ]);
+  scene("D1-R3", "차정훈 석방 → 살인", [
+    murder("차정훈"),
+    n("새벽 네 시에 전화가 운다. 나는 한 번에 깬다. 잠을 못 이룰 줄 알았는데, 언제 잠들었는지 모르겠다. 몸은 가볍다."),
+    n("성수동. 오래된 봉제 공장을 개조한 건물의 옥상. 유리 온실 문이 활짝 열려 있다."),
+    say("문정우", "얼굴이야. 왼쪽 광대뼈, 세 번. 둔기는 골프채. 자기 거야. 거실에 세워 둔 거."),
+    n("이상철의 왼쪽 눈 아래가 떠오른다."),
+    n("화분 사이에 같은 수첩 종이가 끼워져 있다. 오른쪽 아래 쪽 번호가 하나 늘었다."),
+    note("차정훈. 사람을 때리고 돈으로 닦았다."),
+    say("윤하린", "창문 열어 두고 잔다고 했죠."),
+    n("문은 부서진 데가 없다. 범인은 작업실을 알았고, 옥상을 알았고, 열린 창문을 알았다."),
+    say("윤하린", "차정훈 아버지도 비서도 모른다는 곳이에요. 어제 저희한테만 말한."),
+    say("나", "취조실에서는 변호사도 오기 전이었지."),
+    say("윤하린", "그럼 들은 사람은 세 명이에요. 선배님, 저, 그리고…"),
+    n("그녀는 끝까지 말하지 않는다. 말하지 않아도 둘 다 유리를 떠올린다."),
+    trace("취조실에서만 나온 작업실"),
+    n("폴리스 라인 밖에서 최유나가 전화를 하고 있다. 들리는 말은 하나다. \"여섯 건 다 경찰이 잡았다 풀어준 사람이에요.\""),
+    go("D2-01"),
+  ]);
+  scene("D1-R4", "장민구 석방 → 살인", [
+    murder("장민구"),
+    n("새벽 다섯 시. 공항 앞 캡슐호텔 2층. 22번 캡슐의 가림막이 내려져 있다."),
+    say("문정우", "질식이야. 입이랑 코를 막았어. 몸부림친 자국이 캡슐 벽에 다 남았고. 이 좁은 데서."),
+    n("장민구의 캐리어는 열린 채 비어 있다. 그 위에 같은 수첩 종이가 놓여 있다. 쪽 번호가 하나 늘었다."),
+    note("장민구. 서른 가구의 집을 팔아 제 비행기표를 샀다."),
+    say("윤하린", "캡슐 번호까지 알았어요. 프런트에는 가명으로 들어갔는데."),
+    say("나", "취조실 앞에서 자기 입으로 말했지."),
+    say("윤하린", "그 자리에 있던 사람은 선배님, 저, 그리고 유리 뒤의…"),
+    trace("취조실 앞에서 나온 캡슐 번호"),
+    go("D2-01"),
+  // ===== 2일차 — 사채업자와 의원 아들 =====
+  ]);
+  scene("D2-01", "강력계 회의실, 오전 8시", [
+    n("반장님 눈에 핏발이 섰다. 재떨이가 꽉 차 있다."),
+    say("나", "못 주무셨습니까."),
+    say("서명철", "너는 얘기를 잘 잔 얼굴이다."),
+    say("나", "잘 잤습니다. 이상하게도."),
+    say("서명철", "부럽다. 난 눈만 감으면 그 종이가 보여."),
+    when(s => s.days[1].result === "release",
+    say("서명철", "청에서 감찰 이야기가 나온다. 취조실에 있던 사람들 다 조사한대. 나도 포함이고."),
+    say("윤하린", "감찰이 휴대폰 위치도 다 뽑았대요. 선배님 거랑 제 거는 밤새 집에 있었고, 반장님 건 꺼져 있었대요."),
+    say("서명철", "배터리가 나갔다. 나도 안다, 그게 얼마나 구차하게 들리는지."),
+    n("윤하린이 반장님 손목을 본다. 시계줄 아래 하얀 반창고가 붙어 있다."),
+    say("윤하린", "반장님, 손목 왜 그러세요?"),
+    say("서명철", "어제 집에서 유리컵을 깨뜨렸다. 별거 아니야."),
+    ),
+    n("화이트보드에 새 사진 두 장."),
+    say("서명철", "왼쪽, 박춘길. 등록 대부업이라고 간판은 달았는데 이자가 연 삼백 퍼센트다. 돈 못 갚은 사람을 여관에 사흘 가둬 뒀다가 걸렸는데, 피해자가 법정에 안 나왔어. 무서워서."),
+    say("윤하린", "피해자는 지금 쉼터에 계세요. 제가 연락처는 알아요."),
+    say("서명철", "오른쪽, 남궁현. 남궁택 의원 외아들. 석 달 전 새벽에 음주 상태로 배달 오토바이를 치고 갔다. 배달원 정성민, 스물일곱. 아침에 발견됐을 땐 이미 늦었어. 그리고 이틀 뒤에 수행비서가 자기가 운전했다고 자수했지."),
+    say("나", "비서는 지금 구치소에 있죠."),
+    say("서명철", "일 년 받을 거다. 나오면 집 한 채 생기겠지. 의원 쪽에서 변호사가 얼마나 붙었는지 아냐. 서장님 전화기가 벌써 울기 시작했다."),
+    n("서장실 쪽에서 전화 벨소리가 정말로 울린다. 반장님이 웃지도 않고 고개를 젓는다."),
+    say("서명철", "골라."),
+    choice([
+      ["박춘길을 조사한다", "D2-A01"],
+      ["남궁현을 조사한다", "D2-B01"],
+    ]),
+  // ----- A. 박춘길 루트 -----
+  ]);
+  scene("D2-A01", "차 안", [
+    startDay(2, "박춘길", "weak"),
+    say("윤하린", "쉼터 피해자분은 제가 먼저 말씀드려 둘게요. 남자 형사를 무서워하실 수도 있어요."),
+    say("나", "내 얼굴이 그렇게 무섭냐."),
+    say("윤하린", "가끔요."),
+    n("그녀가 창밖을 본다. 농담이었는지 확인할 길이 없다."),
+    investigate([
+      ["박춘길 대부업 사무실", "D2-A1"],
+      ["피해자 쉼터", "D2-A2"],
+      ["박춘길이 단골인 사우나", "D2-A3"],
+      ["편의점 야간 근무자(전 조직원)", "D2-A4"],
+    ], "D2-A05"),
+  ]);
+  scene("D2-A1", "대부업 사무실", [
+    n("상가 3층. 간판에는 '춘풍파이낸스'. 문을 열자 젊은 남자 둘이 동시에 일어선다."),
+    say("조직원", "예약하셨어요?"),
+    say("나", "경찰을 예약하고 받는 데도 있나."),
+    n("책상 위 모니터가 켜져 있다. 채무자 이름, 원금, 그리고 '주간 이자'라는 열. 한 사람이 양손으로 화면을 가린다."),
+    say("윤하린", "가리시면 증거 인멸이에요. 그냥 서 계세요."),
+    n("그녀가 휴대폰으로 화면을 찍는다. 원금 오백만 원, 석 달 이자 천삼백만 원."),
+    ev("불법 이자 장부 화면"),
+  ]);
+  scene("D2-A2", "피해자 쉼터", [
+    n("중년 여성 한 사람이 커피를 두 손으로 감싸 쥐고 있다. 윤하린이 옆에 앉고, 나는 문 가까이에 선다."),
+    say("피해자 홍미정", "여관에 엿새 있었어요. 화장실도 문 열어 놓고 가게 했어요. 박춘길이 매일 와서 우리 아들 학교 이름을 말했어요. 그것만요. 학교 이름만."),
+    say("윤하린", "법정에서 지금 말씀을 다시 하실 수 있으세요?"),
+    n("홍미정이 나를 본다. 그리고 다시 윤하린을 본다."),
+    say("홍미정", "이번엔 진짜 가둬요? 나오는 거 아니죠?"),
+    say("윤하린", "가둡니다."),
+    ev("감금 피해자 진술"),
+  ]);
+  scene("D2-A3", "사우나", [
+    n("탈의실에 박춘길은 없다. 대신 등에 용 문신을 한 남자가 나를 허리부터 발끝까지 한 번 훑는다."),
+    say("문신 남자", "형님 오늘 안 오세요. 형사님은 무슨 탕 들어가시게요?"),
+    n("아무것도 없다. 시간만 간다. (증거 없음)"),
+  ]);
+  scene("D2-A4", "편의점", [
+    n("야간 근무자는 스물다섯이다. 작년까지 박춘길 밑에서 추심을 돌았다."),
+    say("전 조직원 민재", "저 그만뒀어요. 그 아줌마 여관에 있는 거 보고 그만뒀어요. 사장님이 절 시켜서 자물쇠를 사 오라고 했거든요."),
+    n("그가 계산대 아래에서 영수증 한 장을 꺼낸다. 철물점, 자물쇠 두 개. 날짜는 감금 첫날이다."),
+    say("민재", "버리지를 못 하겠더라고요."),
+    ev("자물쇠 영수증과 진술"),
+  ]);
+  scene("D2-A05", "체포", [
+    n("박춘길은 안경을 벗고 닦으면서 말했다."),
+    say("박춘길", "그 여자가 돈 빌려달라고 발을 잡고 울었어요. 내가 강제로 준 거 아니에요."),
+    when(s => evCount(s) < 2, go("D2-A07")),
+    rebut({
+      correct: ["자물쇠 영수증과 진술", "감금 피해자 진술"],
+      wrong: [say("박춘길", "이자가 좀 셌던 건 인정해요. 그게 감금이랑 무슨 상관이오.")],
+      fail: [weakFail("D2-A06", "D2-A07")],
+      okBy: {
+        "자물쇠 영수증과 진술": [say("나", "자물쇠도 그분이 달라고 하셨습니까.")],
+        "감금 피해자 진술": [say("나", "그분은 화장실 문도 닫지 못하게 했다고 하던데요.")],
+      },
+      ok: [n("그는 안경을 다시 쓴다. 그다음부터는 아무 말도 하지 않았다."), go("D2-A06")],
+    }),
+  ]);
+  scene("D2-A06", "구속", [
+    arrest(),
+    n("밤 열한 시, 구속. 반장님은 유리 뒤에서 나오지 않고 메시지를 보냈다. '수고했다. 먼저 간다.'"),
+    afterWork(),
+    n("홍미정에게 전화를 건다. 오늘 밤은 문을 잠그지 않고 주무셔도 된다고. 수화기 너머에서 그녀가 한참 아무 말도 하지 않는다. 남궁현은 오늘도 평창동에서 잘 자겠지. 그래도 오늘은 하나를 넣었다."),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D2-R1"),
+  ]);
+  scene("D2-A07", "석방", [
+    release(),
+    n("영장은 기각됐다. 피해자가 법정에 다시 설 수 있겠느냐는 판사의 물음에 아무도 확답하지 못했다."),
+    n("박춘길은 서 정문 앞에서 차를 기다린다. 윤하린은 홍미정에게 전화하러 들어갔고, 나는 혼자 담배를 피우러 나와 있다."),
+    say("박춘길", "형사님, 불 좀. …오늘은 그 여관에서 잘 거요. 내 건물이니까. 203호. 그 여자가 있던 방. 조용해서 좋아요."),
+    n("그는 웃지 않는다. 그래서 더 기분이 나쁘다."),
+    n("나는 보고서에 쓴다. 피의자 석방 후 동선, 여관 203호 투숙 예정. 보고서는 반장님 결재로 올라간다."),
+    afterWork(),
+    n("홍미정에게는 윤하린이 전화했다. 나는 그 통화를 듣지 않았다. 203호. 그 방 문에 자물쇠가 아직 걸려 있을까."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D2-R4"),
+  // ----- B. 남궁현 루트 -----
+  ]);
+  scene("D2-B01", "차 안", [
+    startDay(2, "남궁현", "strong"),
+    say("윤하린", "대리 자수는 운전석에 누가 있었는지만 보여주면 무너져요. 문제는 그걸 보여줄 게 아무것도 없다는 거죠. CCTV는 그 구간만 고장이었대요."),
+    say("나", "고장이 나도 너무 잘 났네."),
+    say("윤하린", "네. 너무 잘 났어요."),
+    investigate([
+      ["사고 현장(강변북로 하부 나들목)", "D2-B1"],
+      ["수행비서 강태식 구치소 면회", "D2-B2"],
+      ["남궁택 의원 지역 사무실", "D2-B3"],
+      ["대리운전 앱 '리드온' 본사", "D2-B4"],
+    ], "D2-B05"),
+  ]);
+  scene("D2-B1", "사고 현장", [
+    n("가드레일 아래에 시든 국화가 놓여 있다. 누군가 아직 꽃을 가져다 놓는다."),
+    n("나는 나들목 배수구 틈을 들여다본다. 감식 때 놓친 자리다. 손가락만 한 조각, 진한 남색 도장 파편이 끼어 있다."),
+    say("윤하린", "의원 집 차 색이에요. 근데 비서도 그 차를 몰았다고 했잖아요. 이것만으로는…"),
+    say("나", "차는 맞다. 사람이 아직 안 맞을 뿐이지."),
+    ev("차량 도장 파편"),
+  ]);
+  scene("D2-B2", "구치소 면회실", [
+    n("면회는 한 명만 된다. 윤하린은 밖에서 기다린다."),
+    n("강태식은 마흔다섯이다. 수의 위로도 어깨가 꼿꼿하다. 이십 년 동안 남의 차 문을 열어 준 사람의 자세다."),
+    say("강태식", "제가 운전했습니다. 조서에 다 있어요."),
+    say("나", "그날 새벽에 몇 시쯤 출발하셨습니까."),
+    say("강태식", "열두 시 조금 전입니다."),
+    say("나", "대리는 왜 안 불렀습니까. 비서님은 그날 술 안 드셨다면서요."),
+    n("강태식의 입이 한 번 열렸다가 닫힌다."),
+    say("강태식", "…불렀어요. 도련님이. 열한 시 사십이 분인가 취소하셨어요. 직접 간다고. 제가 옆에서 보고 있었어요."),
+    n("그가 고개를 숙인다. 하지만 진술서에 서명하라면 하지 않을 것이다. 딸이 의원 사무실에서 일한다고, 조서에 적혀 있었다."),
+    info("대리 호출 취소 시각 23:42"),
+    when(s => s.day.visited.includes("D2-B4") || s.day.visited.length >= 3,
+    n("면회 시간은 오 분 남았다. 녹화 장치는 유리 위쪽 모서리에 있다. 영상만 남고 소리는 남지 않는 구형이다. 교도관은 문 밖에서 휴대폰을 본다."),
+    choice([
+      ["\"따님 이름이 기사에 나오면 어떻게 될까요\"", "D2-B2a"],
+      ["면회를 끝낸다", "D2-B2b"],
+    ]),
+    ),
+  ]);
+  scene("D2-B2a", "", [
+    n("나는 주머니 속 녹음기를 켠다. 목소리를 낮춘다."),
+    say("나", "의원 아들 대신 감옥 간 비서, 그 비서의 딸은 같은 의원 사무실 직원. 기자들이 좋아할 이야기죠. 따님은 그런 기사가 나면 어디서도 일 못 합니다."),
+    say("강태식", "…형사님이 어떻게 그런 말을."),
+    say("나", "누가 운전했습니까."),
+    n("그가 운다. 소리 없이 운다. 그리고 이름을 말한다. 날짜, 시각, 도련님이 차에서 내리지도 않고 뒤를 한 번 보았다는 것까지."),
+    n("밖에 나오니 윤하린이 내 얼굴을 본다."),
+    say("윤하린", "무슨 말 하셨어요. 안에서 우시는 소리 들렸어요."),
+    say("나", "진실."),
+    decisive("강태식 녹음 자백", false), illegal(),
+  ]);
+  scene("D2-B2b", "", [
+    n("나는 일어선다. 강태식은 끝까지 고개를 들지 않는다."),
+  ]);
+  scene("D2-B3", "의원 지역 사무실", [
+    n("보좌관이 명함을 두 장 내민다. 하나는 자기 것, 하나는 변호사 것."),
+    say("보좌관", "의원님은 이번 일을 아주 안타깝게 생각하세요. 그래서 더 조심스럽죠. 형사님 서장님이랑도 오늘 아침에 통화하셨고요."),
+    say("윤하린", "그건 협박이에요?"),
+    say("보좌관", "안부예요."),
+    n("나오는 길에 반장님 전화가 온다. \"거긴 왜 갔어.\" 한 마디다. (증거 없음)"),
+  ]);
+  scene("D2-B4", "리드온 본사", [
+    say("보안 팀장", "그날 하루 호출이 삼만 건이에요. 시각을 분 단위로 주시면 바로 찾아드릴게요."),
+    puzzleInput({
+      prompt: "대리 호출이 취소된 시각 (00:00 형식)",
+      answers: ["23:42"],
+      kind: "time",
+      wrong: [say("보안 팀장", "그 시각엔 해당 번호 기록이 없어요. 다시 확인해 보시겠어요?")],
+      ok: [
+    say("나", "그날 밤 11시 42분 취소 건입니다. 호출자 번호는 남궁현 씨 본인 휴대폰이고요."),
+    n("보안 팀장이 화면을 돌린다. 호출, 취소. 취소 후 오 분 동안 앱이 기록한 휴대폰 위치가 강변북로를 따라 동쪽으로 움직인다. 시속 백이십이 킬로."),
+    say("보안 팀장", "저희 배달 서비스에서 일하시던 분이었죠. 정성민 씨. 저희도… 뭔가 하고 싶었어요. 누가 물어봐 주길 기다렸어요."),
+    decisive("호출·취소 기록과 위치 로그", true),
+      ],
+      fail: [
+    say("보안 팀장", "그날 하루 호출이 삼만 건이에요. 시각이나 번호를 특정해 주시면 바로 찾아드릴게요."),
+    n("나는 아직 그 시각을 모른다. (증거 없음)"),
+      ],
+    }),
+  ]);
+  scene("D2-B05", "체포, 호송차 안", [
+    n("남궁현은 평창동 집에서 잡혔다. 어머니가 현관에 주저앉았고, 윤하린이 그 곁에 남는다. 호송차에는 나와 남궁현 둘뿐이다."),
+    say("남궁현", "담배 한 대만요."),
+    say("나", "안 됩니다."),
+    say("남궁현", "그 뒤로 매일 못 자요. 새벽 세 시면 꼭 깨요. 집 뒤 산책로 위에 정자가 하나 있는데, 거기서 담배를 피워요. 경호원도 안 데리고 뒷문으로. 엄마는 몰라요."),
+    n("그가 창에 이마를 댄다."),
+    say("남궁현", "그 사람이 창문에 부딪히는 소리가 계속 들려요. 그런데도 난 안 멈췄어요. 왜 안 멈췄을까요."),
+    n("나는 대답하지 않는다. 대답을 들을 자격은 그가 아니라 정성민에게 있다."),
+    n("서에 도착해 나는 보고서를 쓴다. 호송 중 피의자 발언. 새벽 3시 자택 뒤 산책로 정자, 단독 흡연. 자살 우려 있음. 보고서는 반장님 결재함으로 올라간다."),
+    when(s => !hasDecisive(s), go("D2-B07")),
+    say("남궁현", "그날 밤 저는 집에 있었어요. 아버지도 그렇게 말씀하셨잖아요. 태식이 형이 운전했고요."),
+    rebut({
+      correct: ["호출·취소 기록과 위치 로그", "강태식 녹음 자백"],
+      wrong: [say("남궁현", "그 차는 태식이 형도 몰았어요. 다들 알아요."), n("목소리가 조금 높아진다.")],
+      fail: [n("변호사 일곱이 증거를 하나씩 뜯어본다. 위치 로그라면 휴대폰의 위치일 뿐 운전자의 위치가 아니라고 했다. 녹음이라면 압박 속에서 나온 진술이라고 했다. 어느 쪽이든 틀린 말은 아니다."), go("D2-B07")],
+      ok: [go("D2-B06")],
+    }),
+  ]);
+  scene("D2-B06", "구속", [
+    arrest(),
+    n("변호사들은 일곱 명이 왔다. 의원은 오지 않았다."),
+    when(s => s.day.presented === "호출·취소 기록과 위치 로그",
+    n("위치 로그가 화면에 뜨자, 남궁현은 변호사를 보지 않고 나를 봤다. 그리고 고개를 끄덕였다."),
+    ),
+    when(s => s.day.presented === "강태식 녹음 자백",
+    n("녹음 속 강태식의 목소리가 흘러나오자, 남궁현은 울었다. 변호사 하나가 녹음 경위를 물었고, 나는 비서가 스스로 양심에 가책을 느꼈다고 답했다. 윤하린은 복도 끝 자판기 앞에 등을 돌리고 서 있었다."),
+    ),
+    n("새벽 한 시, 구속."),
+    say("서명철", "서장님이 내일 너 부르신다. 칭찬인지 들이받는 건지는 나도 모르겠다. 어찌됐든 잘했다."),
+    afterWork(),
+    n("수첩에서 정성민 어머니 번호를 찾았다가 내려놓는다. 새벽 한 시에 전할 소식은 아니다. 내일 아침에 직접 가서 말하자."),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D2-R2"),
+  ]);
+  scene("D2-B07", "석방", [
+    release(),
+    when(s => !hasDecisive(s), n("증거는 도장 파편뿐이다. 같은 색 차는 이 도시에 수천 대가 있다고, 변호사가 말했다. 그건 사실이다.")),
+    n("밤 열한 시, 남궁현은 어머니 차를 타고 나갔다. 뒷자리 창문을 내리지 않았다."),
+    n("반장님은 내 보고서를 읽고 있다. 마지막 줄에서 오래 멈춘다."),
+    say("서명철", "자살 우려라. 그 놈이 죄책감이 있긴 한 모양이지."),
+    say("나", "지구대에 통보할까요."),
+    say("서명철", "내가 한다. 너는 들어가라."),
+    afterWork(),
+    n("보고서를 올리고 나왔다. 호송차 창에 이마를 대던 얼굴이 떠오른다. 왜 안 멈췄을까요. 그 질문에 아무도 대답하지 않은 채 그는 집으로 갔다. 새벽 3시, 정자."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D2-R3"),
+  // ----- 2일차 결과 (다음 날 아침) -----
+  ]);
+  scene("D2-R1", "박춘길 구속 → 남궁현은 풀려 있다", [
+    n("아침 뉴스에 남궁택 의원이 나온다. 국회 소통관이다."),
+    say("남궁택(뉴스)", "제 아들은 그날 밤 집에 있었습니다. 저는 일관되게 사법부의 판단을 존중해 왔습니다."),
+    n("화면이 바뀐다. 눈발 속에 서 있는 중년 여성. 영정 사진 속 정성민이 배달 가방을 메고 웃고 있다."),
+    say("정성민 어머니(뉴스)", "우리 아들은 집에 가는 길이었어요. 그날 마지막 배달이었어요."),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("D3-01"),
+  ]);
+  scene("D2-R2", "남궁현 구속", [
+    say("최유나(전화)", "강 형사님, 축하드려요. 근데 하나만 여쭤볼게요. 박춘길이요. 어제 새벽에 또 한 명을 여관에 데려갔다는 제보가 왔어요. 알고 계셨어요?"),
+    when(s => s.illegal === 1,
+    n("윤하린이 아침에 내 책상에 커피를 놓고 간다. 아무 말 없이. 커피는 식어 있다."),
+    ),
+    when(s => s.illegal >= 2,
+    n("윤하린의 책상에 부서 이동 신청서가 놓여 있다. 아직 서명은 없다."),
+    say("윤하린", "선배님은 사람을 구하고 계신 거예요. 알아요. 근데 요즘 선배님이 제가 아는 사람 같지 않아요."),
+    ),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("D3-01"),
+  ]);
+  scene("D2-R3", "남궁현 석방 → 살인", [
+    murder("남궁현"),
+    n("새벽 다섯 시. 평창동 산책로는 서리로 미끄럽다."),
+    n("남궁현은 정자 아래 계단에 있다. 다리가 둘 다 이상한 방향으로 꺾여 있다. 담배 꽁초 세 개가 난간 위에 가지런히 놓여 있다."),
+    say("문정우", "다리는 둔기로 부러뜨렸어. 그다음엔 아무것도 안 했어. 직접 사인은 저체온증이야. 한두 시간은 살아 있었을 거야. 휴대폰은 저기 난간 위에 있었고."),
+    say("나", "손이 닿는 데."),
+    say("문정우", "손이 닿는 데. 신고만 했으면 살았어."),
+    n("휴대폰 밑에 같은 수첩 종이가 깔려 있다. 쪽 번호가 또 하나 늘었다."),
+    note("남궁현. 사람을 치고, 그냥 갔다."),
+    n("윤하린이 어제 내 보고서를 인쇄해 들고 있다."),
+    say("윤하린", "새벽 3시. 정자. 경호원 없이. 어제 호송차에서 들으신 거죠. 저는 그 차에 없었어요."),
+    say("나", "보고서에 썼어."),
+    say("윤하린", "네. 보고서는 반장님 결재로만 올라가요. 어제 밤 열한 시 사십삼 분에 열람 기록이 있고요."),
+    n("그녀가 종이를 접는다."),
+    say("윤하린", "지구대 통보는 안 됐더라고요. 반장님이 하신다고 하셨죠."),
+    n("그 말을 들은 건 나 하나다. 나는 그걸 반장님에게만 주었다."),
+    trace("보고서에만 적은 새벽 3시"),
+    n("최유나의 기사가 오전 열 시에 올라온다. 제목은 \"장부는 경찰 서류를 읽는다\"."),
+    go("D3-01"),
+  ]);
+  scene("D2-R4", "박춘길 석방 → 살인", [
+    murder("박춘길"),
+    n("여관 203호. 문고리에 새 자물쇠가 채워져 있다. 밖에서."),
+    say("문정우", "목을 졸렸어. 그다음에 문을 밖에서 잠갔고. 순서가 그래. 죽은 사람한테는 상관없었겠지만."),
+    n("화장실 문이 활짝 열려 있다. 홍미정이 말한 그대로다."),
+    n("베개 위에 같은 수첩 종이. 쪽 번호가 또 하나 늘었다."),
+    note("박춘길. 사람을 가두고 이자를 셌다."),
+    say("윤하린", "203호. 보고서에 있었죠."),
+    say("나", "정문 앞에서 나한테만 한 말이야. 넌 전화하러 들어갔었고."),
+    say("윤하린", "그럼 그걸 읽을 수 있었던 사람은…"),
+    n("그녀가 결재란을 떠올리는 게 보인다. 나도 떠올린다."),
+    trace("보고서에만 적은 203호"),
+    go("D3-01"),
+  // ===== 3일차 — 원장과 회장 =====
+  ]);
+  scene("D3-01", "강력계 회의실, 오전 8시", [
+    n("반장님 자리가 비어 있다. 상의가 의자에 걸려 있다."),
+    say("윤하린", "감찰실에 가 계세요. 일곱 시부터요."),
+    when(s => s.killed.length >= 1,
+    say("윤하린", "반장님 알리바이요. 두 번 다 '집에 혼자 있었다'예요. 사모님은 작년에 돌아가셨고."),
+    say("나", "나도 혼자 있었어. 집에서 잤어."),
+    say("윤하린", "알아요. 선배님은 퇴근하면 바로 자잖아요."),
+    n("그녀는 그 말을 아무 뜻 없이 한다. 나도 아무 뜻 없이 듣는다."),
+    ),
+    n("반장님이 들어온다. 자리에 앉지 않고 서서 마지막 사진 두 장을 붙인다."),
+    say("서명철", "마지막 둘이다. 왼쪽, 김순자. 새림요양원 원장. 치매 어르신들을 침대에 묶어 두고, 기저귀를 하루 한 번 갈았다. 남는 보조금은 원장 아들 회사로 갔고. 넉 달 전에 어르신 한 분이 욕창으로 돌아가셨는데, 직원들이 입을 맞춰서 기소유예에서 끝났지."),
+    say("서명철", "오른쪽, 류지광. 한빛제약 회장. 관절약 '노바린' 임상에서 심장 부작용을 지웠다는 혐의다. 출시 후 일 년 동안 사망자가 열일곱. 회사는 기저질환 탓이라고 했고, 검찰은 원본 데이터를 못 찾았다. 약은 지금도 팔리고 있어."),
+    say("윤하린", "다음 달에 해외 수출 계약도 있대요."),
+    n("반장님이 나를 본다. 오늘은 \"골라\"라고 하지 않는다."),
+    say("서명철", "도현아. 너 요즘 괜찮냐."),
+    say("나", "괜찮습니다. 잘 자고 있습니다."),
+    say("서명철", "그래. 그게 맞는 거겠지."),
+    choice([
+      ["김순자를 조사한다", "D3-A01"],
+      ["류지광을 조사한다", "D3-B01"],
+    ]),
+  // ----- A. 김순자 루트 -----
+  ]);
+  scene("D3-A01", "차 안", [
+    startDay(3, "김순자", "weak"),
+    say("윤하린", "저희 할머니도 요양원에 계세요. 거기는 좋은 데예요. 아마도요."),
+    n("그녀는 더 말하지 않는다."),
+    investigate([
+      ["새림요양원", "D3-A1"],
+      ["퇴사한 요양보호사", "D3-A2"],
+      ["구청 복지과 보조금 담당", "D3-A3"],
+      ["입소자 가족", "D3-A4"],
+    ], "D3-A05"),
+  ]);
+  scene("D3-A1", "새림요양원", [
+    n("복도에 방향제 냄새가 짙다. 원장은 외출 중이다. 야간 팀장이 CCTV 실 문을 열어 주며 눈치를 본다."),
+    say("야간 팀장", "저는 여기 안 왔어요. 형사님들이 알아서 찾으신 거예요."),
+    n("저장본은 사흘째마다 지워지도록 되어 있다. 남아 있는 사흘 치 안에, 302호 침대 난간에 묶인 허리띠가 보인다. 간병인은 한 번도 들어오지 않는다. 사흘 동안."),
+    ev("신체 구속 CCTV"),
+  ]);
+  scene("D3-A2", "퇴사한 요양보호사", [
+    n("시장 안 반찬 가게. 고무장갑을 낀 손이 멈춘다."),
+    say("전 요양보호사 박영선", "묶는 건 원장님 지시였어요. 밤에 사람이 모자라니까. 사람을 더 쓰면 되는데 안 쓰는 거예요. 저는 그걸 일기에 썼어요. 언젠가 누가 물어볼 줄 알고."),
+    n("그녀가 반찬 통 밑에서 수첩을 꺼낸다. 표지에 김치 국물이 배어 있다."),
+    ev("요양보호사 근무 일기"),
+  ]);
+  scene("D3-A3", "구청 복지과", [
+    say("담당 주무관", "서류상으로는 요양보호사가 열두 명이에요. 근무표까지 다 있어요. 이 중에 세 명은… 어, 이분은 작년에 돌아가신 분인데."),
+    n("죽은 사람이 야간 근무를 서고 있다."),
+    ev("허위 근무표"),
+  ]);
+  scene("D3-A4", "입소자 가족", [
+    say("입소자 아들", "여기만한 데 없어요. 다른 데는 대기만 일 년이에요. 원장님 잡아가면 우리 어머니는 어디로 가요? 형사님이 모셔요?"),
+    n("나는 대답하지 못한다. (증거 없음)"),
+  ]);
+  scene("D3-A05", "체포", [
+    n("체포는 원장실에서 했다. 윤하린이 김순자를 데리고 복도로 나간 사이, 나는 혼자 남는다. 벽에 숙직표가 붙어 있다. 오늘 날짜 칸에 '원장'. 그 아래 볼펜으로 작게 '뒷문 0915'."),
+    n("나는 그걸 보고서에 쓰지 않았다. 쓸 이유가 없었다. 아무에게도 말하지 않았다."),
+    say("김순자", "묶지 않으면 떨어져요. 떨어지면 고관절이 부러져요. 형사님은 한 번이라도 어르신 기저귀 갈아 보셨어요?"),
+    say("김순자", "그리고 묶은 건 낙상 위험 있는 분들만이에요. 보호자 동의도 다 받았고요."),
+    when(s => evCount(s) < 2, go("D3-A07")),
+    rebut({
+      correct: ["신체 구속 CCTV", "요양보호사 근무 일기"],
+      wrong: [say("김순자", "근무표요? 그건 서류 정리가 늦은 거죠. 묶은 거랑은 상관없잖아요.")],
+      fail: [weakFail("D3-A06", "D3-A07")],
+      ok: [say("윤하린", "사흘 동안 아무도 안 들어갔잖아요. 동의서에 그렇게 쓰여 있었어요?"), n("김순자가 윤하린을 보고, 처음으로 입을 다문다."), go("D3-A06")],
+    }),
+  ]);
+  scene("D3-A06", "구속", [
+    arrest(),
+    n("밤 열 시, 구속."),
+    afterWork(),
+    n("윤하린은 차에서 내리기 전에 할머니에게 전화를 건다. 나는 듣지 않는 척한다. 류지광의 약은 오늘 밤에도 팔리고 있다. 그래도 오늘은 하나를 넣었다."),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D3-R1"),
+  ]);
+  scene("D3-A07", "석방", [
+    release(),
+    n("영장은 기각됐다. 요양원이 문을 닫으면 입소자 마흔 명이 갈 곳이 없다는 사정이 참작됐다."),
+    n("김순자는 밤 아홉 시에 풀려났다. 요양원으로 돌아간다고 했다. 오늘은 원장 숙직이니까."),
+    afterWork(),
+    n("윤하린은 차에서 할머니에게 전화를 걸지 않는다. 휴대폰을 손에 쥐고만 있다. 원장실 벽의 숙직표가 떠오른다. 오늘 날짜, '원장', 그리고 그 아래 작은 숫자."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D3-R4"),
+  // ----- B. 류지광 루트 -----
+  ]);
+  scene("D3-B01", "차 안", [
+    startDay(3, "류지광", "strong"),
+    say("윤하린", "원본 데이터가 어딘가 있어요. 제약사는 임상 자료를 법적으로 십 년 보관해야 하거든요. 지우려면 기한을 넘길 때까지 기다리거나, 하드를 통째로 없애거나."),
+    say("나", "열일곱 명이다."),
+    say("윤하린", "네."),
+    investigate([
+      ["한빛제약 본사", "D3-B1"],
+      ["임상 담당 연구원 이수진", "D3-B2"],
+      ["노바린 복용 후 사망한 환자의 유족", "D3-B3"],
+      ["의료 폐기물 업체", "D3-B4"],
+    ], "D3-B05"),
+  ]);
+  scene("D3-B1", "한빛제약 본사", [
+    n("홍보 이사가 두꺼운 파일을 내민다. 식약처 허가 서류다. 모든 페이지가 합법이다."),
+    say("홍보 이사", "회장님은 약대 출신이세요. 약사가 자기 약으로 사람을 해친다는 게 말이 됩니까? 회장님도 노바린 드세요. 매일."),
+    say("윤하린", "심장이 튼튼하신가 보네요."),
+    n("홍보 이사가 웃는다. 대답은 하지 않는다. (증거 없음)"),
+  ]);
+  scene("D3-B2", "연구원 이수진", [
+    n("편의점 밖 파라솔 아래. 이수진은 마스크를 내리지 않는다."),
+    say("이수진", "저는 수치를 옮긴 사람이에요. 심전도 이상이 열여덟 건. 보고서에는 여섯 건으로 올라갔어요. 제가 옮겨 적었고요."),
+    say("윤하린", "법정에 서 주실 수 있어요?"),
+    say("이수진", "모르겠어요. 근데 이건 알려드릴게요. 원본 하드가 오늘 나가요. 오후 네 시, 의료 폐기물로 분류해서. 수거 번호 HB-0412. 업체는 번호가 맞아야 상자를 내줘요."),
+    n("그녀가 시계를 본다."),
+    say("이수진", "저도 노바린 먹어요. 엄마도요. 안 먹으면 회사에서 이상하게 보니까요."),
+    ev("내부 연구원 진술"), info("수거 번호 HB-0412"),
+  ]);
+  scene("D3-B3", "유족", [
+    n("아파트 거실. 상패와 향이 아직 치워지지 않았다. 사진 속 남자는 예순쯤 되어 보인다."),
+    say("유족 오미경", "무릎이 아파서 먹은 약이에요. 석 달 먹고 자다가 갔어요. 병원에서는 심장이 원래 안 좋았냐고 물었어요. 안 좋았으면 그 약을 왜 줬을까요."),
+    n("그녀가 봉투를 내민다. 사망 진단서와 처방전, 그리고 입원 전 심전도 정상 소견서."),
+    ev("사망 전 정상 심전도"),
+  ]);
+  scene("D3-B4", "의료 폐기물 업체", [
+    say("야적장 반장", "한빛이요? 오늘 수거분이 서른 상자가 넘어요. 수거 번호 있어요?"),
+    puzzleInput({
+      prompt: "수거 번호",
+      answers: ["HB-0412"],
+      kind: "code",
+      wrong: [say("야적장 반장", "그 번호는 없는데요. 장부 다시 볼까요?")],
+      ok: [
+    say("나", "HB-0412."),
+    n("야적장 반장이 장부를 넘긴다. 오후 네 시 수거, 한빛제약, 봉인 상자 하나. 아직 소각로에 들어가지 않았다."),
+    say("야적장 반장", "경찰에서 달라면 드려야죠. 근데 의료 폐기물이라면서 피 묻은 거 하나 없이 하드만 들었더라고. 이상하다 싶었어요."),
+    decisive("임상 원본 하드디스크", true),
+      ],
+      fail: [
+    say("야적장 반장", "수거 번호 없이는 상자 못 드려요. 고객사 거라서요."),
+    n("그가 사무실로 들어간다. 야적장 안쪽, '한빛' 스티커가 붙은 철제 보관함이 있다. 자물쇠 하나. 트렁크에 절단기가 있다."),
+    say("윤하린", "선배님. 제발요."),
+    choice([
+      ["자물쇠를 끊는다", "D3-B4a"],
+      ["그만둔다", "D3-B4b"],
+    ]),
+      ],
+    }),
+  ]);
+  scene("D3-B4a", "", [
+    n("절단기 소리는 생각보다 작다. 상자 안에 하드디스크 여섯 개가 가지런히 누워 있다. 날짜 라벨이 붙어 있다. 누군가 아주 꼼꼼하게 버리려고 했다."),
+    n("윤하린은 차로 돌아가지 않는다. 내 옆에 서서 상자를 내려다본다."),
+    say("윤하린", "저는 이것도 못 본 거죠."),
+    say("나", "그래."),
+    say("윤하린", "선배님이 하는 것들은 다 누군가 못 봐 줘야 되는 것들이에요."),
+    decisive("임상 원본 하드디스크", false), illegal(),
+  ]);
+  scene("D3-B4b", "", [
+    n("나는 절단기를 트렁크에 돌려놓는다. 오후 네 시가 되자 소각로 굴뚝에서 연기가 오른다. 무엇이 타는지는 모른다. 알 것 같다. (증거 없음)"),
+  ]);
+  scene("D3-B05", "체포, 성북동 자택 서재", [
+    n("류지광은 서재에서 독서등을 켜 놓고 있었다. 도망칠 생각은 없어 보였다."),
+    n("윤하린이 거실에서 부인에게 영장을 설명하는 동안, 나는 서재에 혼자 남는다. 류지광이 외투를 챙기는 사이, 책상 위가 보인다."),
+    n("일주일치 알약 케이스. 칸마다 노바린 한 알과 심장약 두 알. 그 옆의 메모지에 네 자리 숫자가 적혀 있다. 아래에는 '현관 비번 변경, 가사도우미 전달할 것'."),
+    n("숫자는 7319다."),
+    n("나는 그걸 보고서에 쓰지 않았다. 쓸 이유가 없었다. 아무에게도 말하지 않았다."),
+    say("류지광", "형사양반. 약은 가져가도 됩니까? 내 심장이 요즘 안 좋아서."),
+    say("나", "노바린도요?"),
+    n("그가 나를 오래 본다."),
+    say("류지광", "그건 안 먹어도 됩니다. 매일 먹는 건 사진 찍을 때뿐이오."),
+    when(s => !hasDecisive(s), go("D3-B07")),
+    say("류지광", "부작용 보고는 연구진 소관이오. 나는 숫자를 고치라고 한 적이 없소. 보고받은 적도 없고."),
+    rebut({
+      correct: ["임상 원본 하드디스크"],
+      wrong: [say("류지광", "그 직원은 징계를 앞두고 있소. 회사에 원망이 많은 사람이지.")],
+      fail: [n("변호사가 하드디스크의 보관 경로를 묻는다. 누가, 언제, 어디서 꺼냈는지. 서명 한 줄은 '위조 가능성'이라는 말 한마디에 무게를 잃었다."), go("D3-B07")],
+      ok: [go("D3-B06")],
+    }),
+  ]);
+  scene("D3-B06", "구속", [
+    arrest(),
+    n("하드디스크에서 열여덟 건의 원본 심전도가 나왔다. 수정 전 보고서에는 류지광의 서명이 있었다. '보고 건수 조정 요망.'"),
+    n("새벽 두 시, 구속. 반장님이 커피 두 잔을 들고 취조실에서 나온다. 하나를 나에게 준다."),
+    say("서명철", "열일곱 명이었다. 그 놈 하나 넣는 데."),
+    afterWork(),
+    n("열일곱 명의 이름을 하나씩 떠올려 보다 그만둔다. 너무 많다. 그래도 오늘 하나는 끝이 났다."),
+    n("오늘은 잠이 잘 올 것 같다."),
+    go("D3-R2"),
+  ]);
+  scene("D3-B07", "석방", [
+    release(),
+    when(s => !hasDecisive(s), n("연구원의 진술은 회사가 이미 준비한 답이 있었다. 징계 해고를 앞두고 앙심을 품은 직원. 유족의 진단서는 인과관계를 증명하지 못했다.")),
+    n("밤 열두 시, 류지광은 기사가 모는 차를 타고 성북동으로 돌아갔다."),
+    n("나는 보고서를 쓴다. 체포 경위, 진술 요지, 석방 사유. 네 자리 숫자는 없다."),
+    afterWork(),
+    n("류지광은 약을 챙겨 갔다. 서재 책상 위 알약 케이스가 눈앞에 선하다. 일곱 칸, 하얀 알약. 그 옆의 메모지."),
+    n("오늘은 잠을 이루지 못할 것 같다."),
+    go("D3-R3"),
+  // ----- 3일차 결과 (다음 날 아침) -----
+  ]);
+  scene("D3-R1", "김순자 구속 → 류지광은 풀려 있다", [
+    n("경제 뉴스. 한빛제약, 동남아 세 나라에 노바린 수출 계약 체결. 화면 속 류지광이 샴페인 잔을 들고 있다."),
+    say("윤하린", "저 약이 이제 다른 나라에서도 팔려요."),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("F-01"),
+  ]);
+  scene("D3-R2", "류지광 구속", [
+    say("최유나(전화)", "한빛 주가 하한가예요. 그리고 새림요양원 김순자요. 어제 또 한 분 응급실 가셨대요. 묶여 있다가 어깨가 빠졌대요. 그냥 알고 계시라고요."),
+    when(s => s.illegal >= 2, n("윤하린의 부서 이동 신청서에 서명이 있다. 날짜는 오늘이다.")),
+    n("어젯밤에는 아무도 죽지 않았다."),
+    go("F-01"),
+  ]);
+  scene("D3-R3", "류지광 석방 → 살인", [
+    murder("류지광"),
+    n("성북동 서재. 독서등이 아직 켜져 있다. 류지광은 의자에 앉은 채로 고개를 떨구고 있다. 자는 사람처럼."),
+    say("문정우", "외상 없어. 부검을 해 봐야겠지만, 아마 노바린이야. 약통에 일주일치가 비었어. 한꺼번에. 심장약은 그대로 있고."),
+    say("문정우", "저항한 흔적도 없어. 책상 위 찻잔 바닥에 가루가 남아 있었고. 수면제로 재운 다음에 알약을 녹여서 먹인 거야. 자기 회사 약을."),
+    n("야간 보안 기록을 본다. 새벽 0시 37분, 현관 비밀번호 해제. 문을 부수지 않았다. 번호를 알고 들어왔다."),
+    n("아직 가사도우미에게 전달하지 않은 번호다."),
+    n("알약 케이스 뚜껑 안에 같은 수첩 종이가 접혀 있다. 쪽 번호가 또 하나 늘었다."),
+    note("류지광. 약이 사람을 죽인다는 걸 알고도 팔았다."),
+    say("윤하린", "보고서에 비밀번호 없었죠. 제가 세 번 읽었어요."),
+    say("나", "없었어."),
+    say("윤하린", "서재에는 누가 있었어요?"),
+    say("나", "…나."),
+    n("윤하린이 나를 본다. 오래. 그리고 눈을 돌린다."),
+    say("윤하린", "메모지는 책상 위에 있었잖아요. 가사도우미도, 부인도 들어올 수 있는 방이고요."),
+    n("그녀는 그 말을 나에게 하는 것 같지 않다. 자기 자신에게 하는 것 같다."),
+    trace("아무에게도 말하지 않은 비밀번호"),
+    go("F-01"),
+  ]);
+  scene("D3-R4", "김순자 석방 → 살인", [
+    murder("김순자"),
+    n("새림요양원 숙직실. 김순자는 침대 위에 누워 있다. 허리와 손목이 침대 난간에 묶여 있다. 그녀가 입소자들에게 쓰던 것과 같은 끈이다."),
+    say("문정우", "묶인 채로 심장이 멎었어. 외상은 묶인 자리뿐이야. 밤새 아무도 들여다보지 않은 거지."),
+    say("윤하린", "뒷문으로 들어왔대요. 비밀번호로. 직원들도 원장 혼자 쓰는 문이라 번호를 몰랐대요."),
+    n("매듭 사이에 같은 수첩 종이가 끼워져 있다. 쪽 번호가 또 하나 늘었다."),
+    note("김순자. 사람을 묶어 두고 잊었다."),
+    say("윤하린", "원장실에 혼자 계셨던 거, 선배님이죠."),
+    say("나", "…숙직표는 벽에 붙어 있었어. 누구든 볼 수 있었어."),
+    say("윤하린", "네. 누구든요."),
+    trace("아무에게도 말하지 않은 뒷문 번호"),
+    go("F-01"),
+  // ===== 최종장 — 검은 장부 =====
+  ]);
+  scene("F-01", "강력계 회의실, 오전 9시", [
+    n("화이트보드가 다 찼다. 여섯 장의 사진 중 일부에는 '구속', 일부에는 빨간 선이 그어져 있다. 맨 위에는 고태수."),
+    n("청에서 내려온 공문이 한 장 있다. '장부' 사건, 이번 주 안으로 피의자를 특정할 것."),
+    say("서명철", "감찰에서 오늘 오후에 결론 낸다. 아마 나겠지."),
+    say("윤하린", "반장님."),
+    say("서명철", "고태수 은신처를 들었지. 유리 뒤에서 다 들었지. 알리바이는 없지. 그리고 내가 그 놈들 죽기를 바랐다는 건, 여기 있는 사람은 다 알고."),
+    n("반장님이 손목의 반창고를 떼어 낸다. 길게 긁힌 자국이 있다."),
+    say("서명철", "유리컵 맞다. 근데 이것도 저쪽에서는 증거가 되겠지."),
+    when(s => s.killed.includes("남궁현"),
+    say("서명철", "남궁현 지구대 통보도 안 했다. 그날 술을 마셨다. 잊었어. 감찰은 그걸 일부러라고 볼 거다. 나라도 그렇게 본다."),
+    ),
+    go(s => s.trace <= 1 ? "F-A01" : "F-B01"),
+  // ----- A. 흔적 1개 — 모른 채 종결 -----
+  ]);
+  scene("F-A01", "", [
+    n("장부는 고태수 한 명으로 멈췄다. 우리가 세 명을 넣는 동안 아무도 죽지 않았다."),
+    say("윤하린", "멈춘 게 이상해요. 명단이 나오고 나서부터 멈췄어요. 명단을 아는 사람이에요."),
+    say("나", "명단을 만든 사람이기도 하고."),
+    n("윤하린이 반장님 자리를 본다. 빈 의자 위에 상의가 걸려 있다."),
+    say("윤하린", "우리가 다 잡아넣으니까 못 건드린 거예요. 구치소에 있는 놈은 장부도 못 건드린다고, 반장님이 그러셨죠."),
+    choice([
+      ["반장님을 지목한다", "F-A02"],
+    ]),
+  ]);
+  scene("F-A02", "옥상", [
+    n("반장님은 담배를 피우고 있다. 나는 그 옆에 선다."),
+    say("나", "반장님."),
+    say("서명철", "어. 네가 올 줄 알았다."),
+    say("나", "아니라고 하시면 믿겠습니다."),
+    n("반장님이 웃는다. 오랜만에 보는 웃음이다."),
+    say("서명철", "도현아. 나는 삼십 년 동안 아니라고 하는 놈들만 봤다. 다 거짓말이었어. 그러니까 나도 그 말은 안 할래."),
+    say("나", "그럼 제가 적겠습니다."),
+    say("서명철", "그래. 네 이름으로."),
+    go("E1"),
+  ]);
+  scene("E1", "엔딩 — 모른 채 종결", [
+    n("서명철 반장은 직위 해제됐다. 기소는 되지 않았다. 증거가 부족했다. 이 도시에서는 그런 일이 자주 있다."),
+    n("'장부' 사건은 피의자 직위 해제와 함께 내부 종결됐다. 최유나는 마지막 기사에 이렇게 썼다. \"경찰은 경찰을 잡았다. 그리고 아무도 처벌받지 않았다.\""),
+    when(s => s.illegal <= 1, n("윤하린은 내 파트너로 남았다. 아침마다 커피를 묻는다.")),
+    when(s => s.illegal >= 2, n("윤하린은 다른 부서로 옮겼다. 복도에서 마주치면 고개만 숙인다.")),
+    cg("cg_drawer_ledger"),
+    n("그날 밤, 나는 서랍에서 우편물을 찾다가 검은 수첩 한 권을 본다. 앞쪽 여러 장이 찢겨 나가 있다. 찢기지 않은 첫 장에는 정자체로 이름 하나가 적혀 있다."),
+    n("서명철."),
+    n("나는 서랍을 닫는다. 오늘은 피곤하다."),
+    n("사건은 끝났다. 오늘은 잠이 잘 올 것 같다."),
+    end(1, "모른 채 종결"),
+  // ----- B. 흔적 2개 이상 — 자각 루트 -----
+  ]);
+  scene("F-B01", "", [
+    n("윤하린이 화이트보드 옆에 표를 하나 그린다. 현장마다, 범인이 알았던 것. 그리고 그걸 알고 있던 사람."),
+    table(["현장", "범인이 알았던 것", "알고 있던 사람"], [
+      [s => true, "고태수", "송현저수지 컨테이너", "강도현, 서명철"],
+      [s => s.killed.includes("장민구"), "장민구", "캡슐호텔 22번", "강도현, 윤하린, 서명철"],
+      [s => s.killed.includes("차정훈"), "차정훈", "성수동 작업실, 열린 창", "강도현, 윤하린, 서명철"],
+      [s => s.killed.includes("박춘길"), "박춘길", "여관 203호", "강도현, 서명철(보고서)"],
+      [s => s.killed.includes("남궁현"), "남궁현", "새벽 3시 정자", "강도현, 서명철(보고서)"],
+      [s => s.killed.includes("김순자"), "김순자", "원장실 뒷문 번호", "강도현"],
+      [s => s.killed.includes("류지광"), "류지광", "현관 비밀번호", "강도현"],
+    ]),
+    n("앞선 네 건은 표에 넣지 않는다. 강력계 사람이면 누구나 알던 사건이라 이름을 좁혀 주지 못한다. 범인을 가르는 건 고태수부터다."),
+    say("윤하린", "반장님 이름이 매번 들어가요."),
+    when(s => s.killed.includes("류지광") || s.killed.includes("김순자"), say("윤하린", "한 줄만 빼고요.")),
+    n("그녀는 마커 뚜껑을 닫는다. 각 줄의 첫 이름은 읽지 않는다. 첫 자리에는 매번 내 이름이 있다. 당연하다. 수사한 건 나다."),
+    choice([
+      ["반장님을 체포한다", "F-A02"],
+      ["반장님의 알리바이를 확인한다", "F-B02"],
+    ]),
+  ]);
+  scene("F-B02", "반장님 아파트 관리사무소", [
+    n("엘리베이터 CCTV는 일주일치가 남아 있다. 문정우가 사건별 사망 추정 시각을 불러 주고, 윤하린이 화면을 넘긴다."),
+    n("반장님은 매일 밤 열한 시 전에 엘리베이터에 탄다. 내리는 건 아침 일곱 시다. 그 사이에는 없다. 비상계단 문에는 경보기가 달려 있고, 열린 기록도 없다."),
+    when(s => s.killed.includes("차정훈"), n("차정훈이 죽던 밤에는 향을 들고 탄다. 사모님 제사였다.")),
+    say("문정우", "이 양반은 아니야."),
+    say("윤하린", "…그럼 누구예요."),
+    n("아무도 대답하지 않는다. 나는 표를 떠올린다. 오른쪽 열에서 반장님 이름을 지운다. 모든 줄에 남는 이름은 하나다."),
+    n("나는 표에 넣지 않은 앞선 네 건을 떠올린다. 오준석, 한성례, 진상필, 염태규. 팀은 넷 다 달랐다. 그런데 이상하게, 네 이름 모두 낯설지 않다."),
+    n("왜 낯설지 않은지는 아직 모르겠다."),
+    n("그리고 휴대폰. 내 휴대폰은 밤마다 집에 있었다. 나는 그게 내가 집에 있었다는 증거라고 생각했다. 휴대폰은 혼자 걷지 않는다. 두고 나가는 건 쉽다."),
+    say("나", "잠을 못 이룰 것 같던 밤마다, 나는 언제 잠들었지?"),
+    say("윤하린", "네?"),
+    say("나", "기억이 안 나. 한 번도."),
+    go("F-B03"),
+  ]);
+  scene("F-B03", "내 집", [
+    n("현관에 운동화가 있다. 밑창 홈에 마른 흙이 끼어 있다. 저수지 가의 흙은 이런 색이다. 나는 그 신발을 신고 출근한 적이 없다."),
+    cg("cg_drawer_ledger"),
+    n("책상 서랍. 우편물 밑에 검은 수첩이 있다."),
+    n("찢겨 나간 자국이 있다. 찢기지 않은 장에는 이름이 있다. 내가 조사했고, 구속된 사람들의 이름이다. 구속된 이름 옆에는 작게 적혀 있다. '보류. 출소일 확인.'"),
+    ledgerNames(),
+    n("찢겨 나간 자리마다 종이 꼭지가 조금씩 남아 있다. 꼭지 위 모서리에 날짜가 적혀 있다. 6월 14일, 8월 2일, 10월 9일, 11월 21일. 앞선 네 건의 날짜다."),
+    n("나는 휴대폰을 꺼내 업무 일지를 연다."),
+    puzzleNotebook({
+      pages: [["1쪽", "오준석", "6월 14일"], ["2쪽", "한성례", "8월 2일"], ["3쪽", "진상필", "10월 9일"], ["4쪽", "염태규", "11월 21일"]],
+      log: [
+        ["6월 11일", "1팀 지원: 음주운전 사망 사고 목격자 재조사"],
+        ["6월 12일", "야간 당직"],
+        ["7월 30일", "2팀 지원: 투자 사기 피해 노인 진술 청취"],
+        ["7월 31일", "교육 출장(경찰교육원)"],
+        ["10월 6일", "3팀 요청: 직원 폭행 사망 피의자 2차 조사"],
+        ["10월 7일", "장비 점검"],
+        ["11월 18일", "4팀 지원: 연인 폭행 피해자 면담"],
+        ["11월 19일", "법원 출석"],
+      ],
+      answer: [0, 2, 4, 6],
+      wrong: [n("날짜만 가까워서는 안 된다. 그 사람이 무슨 사건이었는지 떠올려야 한다.")],
+      ok: [n("넷 다, 죽기 사흘 전에 내가 마주 앉았던 사람들이다. 팀이 달라서 아무도 잇지 못했다. 나조차도.")],
+      fail: [n("수첩의 다음 장을 넘긴다. 빈칸이 이미 채워져 있다. 정자체로, 날짜와 업무가 한 줄씩. 내가 고르기도 전에 누군가 먼저 맞춰 두었다. 넷 다, 죽기 사흘 전에 내가 마주 앉았던 사람들이다.")],
+    }),
+    n("마지막 장은 나에게 쓴 글이다. 정자체다. 내 글씨는 아니다. 내가 자를 대고 쓰면 이런 글씨가 되겠지."),
+    quote("너는 찾고, 나는 끝낸다. 너는 법을 지키고, 나는 너를 지킨다. 너는 서명하고, 나는 지운다. 우리는 한 사람이다. 한 사람이 한 일이다."),
+    when(s => s.flags.p02b, n("반장님이 석방 서류 옆에 도장을 찍으며 한 말과 닮았다. 나는 그 말을 어디에도 적지 않았다.")),
+    n("거울을 본다. 내 얼굴이 비친다. 그 뒤에는 아무도 없다. 늘 그랬다."),
+    choice([
+      ["자수한다", "E2", {
+        locked: s => s.illegal >= 2,
+        lockedNote: "너는 이미 법 밖에 있다.",
+        lockedLines: s => [
+          n("자수를 누르려고 하면, 수첩에 적힌 대로 머릿속에서 목소리가 읽힌다."),
+          n([s.illegalActs.includes(1) && "담을 넘었지.", s.illegalActs.includes(2) && "우는 사람한테 딸 이름을 꺼냈지.", s.illegalActs.includes(3) && "자물쇠를 끊었지.", "그때도 너였어. 낮에도."].filter(Boolean).join(" ")),
+        ],
+      }],
+      ["수첩의 다음 장을 펼친다", "E3"],
+    ]),
+  ]);
+  scene("E2", "엔딩 — 자각 후 자수", [
+    n("나는 수첩을 들고 서로 간다. 밤 열한 시. 당직실에 윤하린이 있다."),
+    say("윤하린", "선배님, 이 시간에 왜…"),
+    n("나는 수첩을 책상 위에 둔다."),
+    say("나", "오늘은 잠들면 안 될 것 같아서."),
+    n("윤하린이 수첩을 펼친다. 한 장씩, 천천히. 그녀의 손이 떨리지 않는 것이, 나는 고맙다."),
+    say("윤하린", "알고 계셨어요?"),
+    say("나", "오늘 알았어."),
+    say("윤하린", "저는… 어제쯤요. 근데 아니길 바랐어요."),
+    n("그녀가 수갑을 꺼낸다. 잠깐 들고만 있다."),
+    say("윤하린", "선배님 손으로 채워 주세요. 제가 채우면 엉망이 될 것 같아요."),
+    bg("bg_interrogation"), cg("cg_ending_confession"),
+    n("취조실. 나는 처음으로 이쪽 의자에 앉는다. 형광등 하나가 깜빡인다. 아직도 안 고쳤다."),
+    n("벽의 거울에 내 얼굴이 비친다. 그 뒤에는 반장님이 있다. 보이지는 않지만 알고 있다."),
+    say("서명철(스피커)", "녹음기 켜라."),
+    n("나는 녹음기를 켠다. 빨간 불이 들어온다."),
+    say("나", "기록해 주십시오. 전부."),
+    end(2, "자각 후 자수"),
+  ]);
+  scene("E3", "엔딩 — 밤의 인격 잠식", [
+    n("다음 장은 비어 있다. 나는 볼펜을 찾는다. 자는 책상 위에 이미 있다."),
+    n("나는 자를 대고 쓴다. 글씨가 반듯하다."),
+    when(s => !s.arrested.includes("남궁현"), note("남궁택. 아들의 죄를 돈으로 사서 남에게 입혔다.", { written: true })),
+    when(s => s.arrested.includes("남궁현"), note("류지광의 홍보 이사. 죽은 사람 앞에서 웃었다.", { written: true })),
+    n("아침. 언제 잠들었는지 모르겠다. 몸이 가볍다."),
+    bg("bg_meeting"),
+    n("강력계 회의실. 반장님 자리에는 새 사람이 앉아 있다. 서명철 반장은 '장부' 사건 피의자로 직위 해제됐다. 내가 그렇게 보고했다."),
+    when(s => s.illegal >= 2, n("윤하린의 자리는 비어 있다. 부서 이동은 어제부로 처리됐다.")),
+    when(s => s.illegal <= 1,
+    n("윤하린이 커피를 두 잔 들고 온다. 하나를 내 책상에 놓는다. 내 얼굴을 보고, 잠깐 멈춘다."),
+    say("윤하린", "선배님, 요즘 얼굴이 달라요."),
+    say("나", "잘 자서 그래."),
+    ),
+    n("새 반장이 화이트보드에 사진 두 장을 붙인다. 새 명단이다."),
+    say("새 반장", "강 형사, 이 둘 중에 하나 골라 보지."),
+    n("나는 사진을 본다. 둘 다 편안해 보인다."),
+    cg("cg_ending_night"),
+    say("나", "둘 다 하겠습니다."),
+    end(3, "밤의 인격 잠식"),
+  ]);
+
+</script>
+<script>
+// 그림 연결표. 파일은 img/ 폴더에 같은 이름(.png .jpg .webp 중 하나)으로 넣으면 자리표시 대신 나온다.
+"use strict";
+
+const ASSET_INFO = {
+  // 인물
+  char_kangdohyeon: "강도현(나)", char_seomyeongcheol: "서명철 반장", char_yunharin: "윤하린",
+  char_munjeongwoo: "문정우", char_choiyuna: "최유나", char_gotaesu: "고태수",
+  char_jangmingu: "장민구", char_chajeonghun: "차정훈", char_parkchungil: "박춘길",
+  char_namgunghyeon: "남궁현", char_kimsunja: "김순자", char_ryujigwang: "류지광",
+  // 배경
+  bg_interrogation: "취조실", bg_office: "강력계 사무실", bg_meeting: "강력계 회의실",
+  bg_reservoir: "송현저수지 컨테이너", bg_home: "주인공의 집", bg_rooftop_greenhouse: "성수동 옥상 온실",
+  bg_garage: "정비소", bg_visiting_room: "구치소 면회실", bg_pavilion: "평창동 산책로 정자",
+  bg_capsule_hotel: "공항 앞 캡슐호텔", bg_motel_203: "여관 203호", bg_nursing_home: "요양원 숙직실",
+  bg_study: "성북동 서재", bg_waste_yard: "의료 폐기물 야적장",
+  bg_church_basement: "교회 지하 모임 공간", bg_bank: "은행 지점", bg_apartment_gate: "아파트 경비실", bg_mansion_garage: "차정훈 저택 차고",
+  bg_shelter: "피해자 쉼터", bg_sauna: "사우나 탈의실", bg_market_shop: "시장 반찬 가게", bg_nursing_lobby: "요양원 로비",
+  bg_convenience_patio: "편의점 앞 파라솔", bg_living_room: "아파트 거실", bg_police_entrance: "경찰서 현관",
+  bg_car: "차 안", bg_lobby: "회사 로비", bg_shabby_office: "낡은 사무실",
+  bg_street_night: "밤 거리", bg_hospital: "병원 1인실", bg_rooftop: "경찰서 옥상",
+  // 이벤트 CG
+  cg_title: "타이틀", cg_ledger_page: "찢긴 수첩 종이", cg_drawer_ledger: "서랍 속 검은 수첩",
+  cg_ending_confession: "취조실 이쪽 의자", cg_ending_night: "화이트보드 앞 두 장의 사진",
+};
+
+// 말하는 사람 → 인물 그림
+const SPEAKER_ART = {
+  "나": "char_kangdohyeon", "서명철": "char_seomyeongcheol", "서명철(스피커)": "char_seomyeongcheol",
+  "윤하린": "char_yunharin", "문정우": "char_munjeongwoo", "최유나": "char_choiyuna",
+  "최유나(뉴스)": "char_choiyuna", "최유나(전화)": "char_choiyuna", "고태수": "char_gotaesu",
+  "장민구": "char_jangmingu", "차정훈": "char_chajeonghun", "박춘길": "char_parkchungil",
+  "남궁현": "char_namgunghyeon", "김순자": "char_kimsunja", "류지광": "char_ryujigwang",
+};
+
+// 장면 → 배경. 없는 곳(차 안, 회사 로비 등)은 어두운 판에 장소 이름만 보인다.
+const SCENE_BG = {
+  "D1-A2": "bg_church_basement", "D1-A3": "bg_bank", "D1-A4": "bg_apartment_gate", "D1-B4": "bg_mansion_garage", "D1-B4a": "bg_mansion_garage", "D1-B4b": "bg_mansion_garage",
+  "D2-A2": "bg_shelter", "D2-A3": "bg_sauna", "D3-A2": "bg_market_shop", "D3-A4": "bg_nursing_lobby",
+  "D3-B2": "bg_convenience_patio", "D3-B3": "bg_living_room", "D3-A07": "bg_police_entrance", "D3-B07": "bg_police_entrance",
+  "P-01": "bg_interrogation", "P-01a": "bg_interrogation", "P-01b": "bg_interrogation", "P-01c": "bg_interrogation",
+  "P-02": "bg_office", "P-02a": "bg_office", "P-02b": "bg_office", "P-02c": "bg_office",
+  "P-03": "bg_home", "P-04": "bg_reservoir", "P-04a": "bg_reservoir", "P-04b": "bg_reservoir", "P-04c": "bg_reservoir",
+  "P-05": "bg_reservoir", "P-05b": "bg_home", "P-06": "bg_office",
+  "D1-01": "bg_meeting", "D2-01": "bg_meeting", "D3-01": "bg_meeting", "F-01": "bg_meeting", "F-A01": "bg_meeting", "F-B01": "bg_meeting",
+  "D1-B3": "bg_garage", "D2-B2": "bg_visiting_room", "D2-B2a": "bg_visiting_room", "D2-B2b": "bg_visiting_room",
+  "D3-A1": "bg_nursing_home", "D3-B4": "bg_waste_yard", "D3-B4a": "bg_waste_yard", "D3-B4b": "bg_waste_yard",
+  "D1-A05": "bg_interrogation", "D1-A06": "bg_interrogation", "D1-A07": "bg_interrogation",
+  "D1-B05": "bg_interrogation", "D1-B06": "bg_interrogation", "D1-B07": "bg_interrogation",
+  "D2-A05": "bg_interrogation", "D2-A06": "bg_interrogation", "D2-B06": "bg_interrogation", "D2-B07": "bg_office",
+  "D3-A05": "bg_nursing_home", "D3-A06": "bg_interrogation", "D3-B05": "bg_study", "D3-B06": "bg_interrogation",
+  "D1-R1": "bg_office", "D1-R2": "bg_office", "D1-R3": "bg_rooftop_greenhouse", "D1-R4": "bg_capsule_hotel",
+  "D2-R1": "bg_office", "D2-R2": "bg_office", "D2-R3": "bg_pavilion", "D2-R4": "bg_motel_203",
+  "D3-R1": "bg_office", "D3-R2": "bg_office", "D3-R3": "bg_study", "D3-R4": "bg_nursing_home",
+  "D1-A01": "bg_car", "D1-B01": "bg_car", "D2-A01": "bg_car", "D2-B01": "bg_car", "D3-A01": "bg_car", "D3-B01": "bg_car",
+  "D2-B05": "bg_car", "D1-B1": "bg_lobby", "D2-B4": "bg_lobby", "D3-B1": "bg_lobby",
+  "D1-A1": "bg_shabby_office", "D2-A1": "bg_shabby_office", "D2-B3": "bg_shabby_office", "D3-A3": "bg_shabby_office", "F-B02": "bg_shabby_office",
+  "D2-A4": "bg_street_night", "D2-A07": "bg_street_night", "D2-B1": "bg_street_night",
+  "D1-B2": "bg_hospital", "F-A02": "bg_rooftop",
+  "F-B03": "bg_home", "E1": "bg_home", "E2": "bg_office", "E3": "bg_home",
+};
+
+</script>
+<script>
+// 《검은 장부》 화면. 코어(Runner)가 돌려주는 사건을 받아 그린다.
+"use strict";
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const SAVE_KEY = "blackLedger.save.v1";
+  const END_KEY = "blackLedger.endings.v1";
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 환경 */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+  };
+
+  // ---------- 그림 ----------
+  // jpg를 먼저 찾는다(404 왕복을 줄임). 한 번 찾은 그림은 디코딩까지 끝내 두고, 시작하자마자 전부 미리 불러온다.
+  const EXT = ["jpg", "png", "webp"];
+  const found = {}; // name -> url | false
+  const held = {};  // name -> Image (메모리에 붙들어 두어 캐시에서 밀리지 않게)
+  const inflight = {};
+  function resolveImage(name) {
+    if (name in found) return Promise.resolve(found[name]);
+    if (inflight[name]) return inflight[name];
+    inflight[name] = new Promise((res) => {
+      let k = 0;
+      const tryNext = () => {
+        if (k >= EXT.length) { found[name] = false; return res(false); }
+        const url = "img/" + name + "." + EXT[k++];
+        const im = new Image();
+        im.onload = () => {
+          held[name] = im;
+          const done = () => { found[name] = url; res(url); };
+          if (im.decode) im.decode().then(done, done); else done();
+        };
+        im.onerror = tryNext;
+        im.src = url;
+      };
+      tryNext();
+    });
+    return inflight[name];
+  }
+  const FIRST = ["cg_title", "bg_interrogation", "char_gotaesu", "char_kangdohyeon", "char_seomyeongcheol",
+    "bg_office", "char_yunharin", "bg_reservoir", "char_munjeongwoo", "bg_home", "bg_meeting", "bg_car", "char_choiyuna"];
+  function preloadAll() {
+    const all = new Set(FIRST);
+    Object.values(SCENE_BG).forEach((n) => all.add(n));
+    Object.values(SPEAKER_ART).forEach((n) => all.add(n));
+    Object.keys(ASSET_INFO).forEach((n) => all.add(n));
+    const queue = Array.from(all);
+    let running = 0;
+    const pump = () => {
+      while (running < 3 && queue.length) {
+        const n = queue.shift();
+        if (n in found) continue;
+        running++;
+        resolveImage(n).then(() => { running--; pump(); });
+      }
+    };
+    pump();
+  }
+  preloadAll();
+  function paint(el, name, kind) {
+    el.dataset.name = name || "";
+    el.innerHTML = "";
+    el.style.backgroundImage = "";
+    el.classList.remove("placeholder");
+    if (!name) return;
+    if (found[name]) { el.style.backgroundImage = `url("${found[name]}")`; return; }
+    resolveImage(name).then((url) => {
+      if (el.dataset.name !== name) return;
+      if (url) { el.style.backgroundImage = `url("${url}")`; return; }
+      el.classList.add("placeholder");
+      const tag = document.createElement("span");
+      tag.className = "ph-tag";
+      tag.textContent = `${ASSET_INFO[name] || ""}  ·  ${name}`;
+      el.appendChild(tag);
+      if (kind === "portrait") {
+        const sil = document.createElement("span");
+        sil.className = "ph-sil";
+        el.prepend(sil);
+      }
+    });
+  }
+
+  // ---------- 잡은 범인 집계 ----------
+  // 구속이 확정될 때마다 +1. Firebase(Firestore)의 stats/black-ledger 문서 하나를 모든 플레이어가 함께 올린다.
+  // 서버에 닿지 않으면(오프라인·막힌 환경) 이 기기의 누적을 대신 보여 준다. 숫자 쓰기는 '+1'만 규칙으로 허용된다.
+  const FB = { project: "seryn-onboarding", key: "AIzaSyA8-MGweBNch69FOFpxgpK2CxsLuvaIfl4", doc: "stats/black-ledger" };
+  const FB_BASE = "https://firestore.googleapis.com/v1/projects/" + FB.project + "/databases/(default)";
+  const CAUGHT_KEY = "blackLedger.caught.v1";
+  const caught = { local: Math.max(0, parseInt((store.get(CAUGHT_KEY) || {}).n, 10) || 0), shared: null, shown: null };
+  function renderCaught() {
+    const n = caught.shared !== null ? caught.shared : caught.local;
+    const el = $("caughtN");
+    if (!el) return;
+    if (caught.shown !== null && n > caught.shown && !reduceMotion) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+    caught.shown = n;
+    el.textContent = String(n);
+  }
+  async function fetchSharedCaught() {
+    try {
+      const r = await fetch(FB_BASE + "/documents/" + FB.doc + "?key=" + FB.key);
+      if (!r.ok) return;
+      const j = await r.json();
+      const v = Math.floor(Number(j && j.fields && j.fields.n && j.fields.n.integerValue));
+      if (Number.isFinite(v) && v >= 0) { caught.shared = Math.max(v, caught.shared || 0); renderCaught(); }
+    } catch (e) { /* 서버에 닿지 않음: 이 기기 숫자를 그대로 보여 준다 */ }
+  }
+  function initSharedCaught() {
+    fetchSharedCaught();
+    setInterval(() => { if (!document.hidden) fetchSharedCaught(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchSharedCaught(); });
+  }
+  function countArrest() {
+    caught.local += 1;
+    store.set(CAUGHT_KEY, { n: caught.local });
+    if (caught.shared !== null) caught.shared += 1;
+    renderCaught();
+    // 서버 값에 +1 (동시에 여러 명이 올려도 서버가 더해 준다)
+    fetch(FB_BASE + "/documents:commit?key=" + FB.key, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ transform: {
+        document: "projects/" + FB.project + "/databases/(default)/documents/" + FB.doc,
+        fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }],
+      } }] }),
+    }).then((r) => { if (r.ok) fetchSharedCaught(); }).catch(() => { /* 쓰기 실패: 이 기기 숫자만 올라간다 */ });
+  }
+
+  // ---------- 상태 ----------
+  let runner = null;
+  let typing = null; // {full, el, timer}
+  let waitingClick = false;
+  let curPlace = "";
+  let log = [];
+  let lastSay = null;
+  let lastLine = null;
+
+  function setPlace(t) { curPlace = t; $("place").textContent = t; }
+  function show(id, on) { $(id).classList.toggle("hidden", !on); }
+
+  function setBg(name) {
+    if (($("bg").dataset.name || "") !== (name || "")) {
+      const el = $("bg"); el.classList.remove("fadein"); void el.offsetWidth; el.classList.add("fadein");
+    }
+    paint($("bg"), name || "", "bg");
+    $("bg").classList.toggle("empty", !name);
+  }
+  function setCg(name) {
+    show("cg", !!name);
+    paint($("cg"), name || "", "cg");
+  }
+  function setPortrait(who) {
+    const art = SPEAKER_ART[who];
+    const el = $("portrait");
+    const back = $("portraitBack");
+    if (!art) { el.classList.add("hidden"); back.classList.add("hidden"); el.dataset.name = ""; return; }
+    el.classList.remove("hidden"); back.classList.remove("hidden");
+    el.classList.toggle("me", who === "나");
+    if (el.dataset.name !== art) paint(el, art, "portrait");
+  }
+
+  function placeTitle(id, title) {
+    if (/^D\d-R\d/.test(id)) return "다음 날 아침";
+    if (/^E\d/.test(id)) return "";
+    return title;
+  }
+
+  // ---------- 진행 ----------
+  function start(save) {
+    show("title", false);
+    show("topbar", true);
+    show("panel", true);
+    log = save && save.log ? save.log : [];
+    runner = new Runner(save || null);
+    runner.onArrest = () => countArrest();
+    runner.onSave = (snap) => { snap.log = log.slice(-150); snap.place = curPlace; store.set(SAVE_KEY, snap); };
+    if (save && save.place) setPlace(save.place);
+    if (!save) runner.onSave(runner.snapshot(false));
+    pump();
+  }
+
+  function pump() {
+    clearInteract();
+    for (;;) {
+      const e = runner.next();
+      switch (e.type) {
+        case "chapter": return showChapter(e);
+        case "scene": {
+          const bgName = SCENE_BG[e.id];
+          if (bgName !== undefined || SCENES[e.id].title) setBg(bgName || null);
+          setCg(null);
+          const t = placeTitle(e.id, e.title);
+          if (t) setPlace(t);
+          continue;
+        }
+        case "afterWork": setBg("bg_home"); setCg(null); setPlace("퇴근 후"); continue;
+        case "bg": setBg(e.name); continue;
+        case "cg": setCg(e.name); continue;
+        case "toast": toast(e.kind, e.text); continue;
+        case "text": return showText(e.line);
+        case "note": return showNote(e);
+        case "table": return showTable(e);
+        case "ledgerNames": return showLedgerNames(e);
+        case "choice": return showChoice(e);
+        case "hub": return showHub(e);
+        case "rebut": return showRebut(e);
+        case "input": return showInput(e);
+        case "notebook": return showNotebook(e);
+        case "end": return showEnd(e);
+        default: throw new Error("모르는 사건 " + e.type);
+      }
+    }
+  }
+
+  // ---------- 글 ----------
+  function showText(line) {
+    $("panel").classList.remove("asking");
+    if (line.t === "quote") return showQuote(line.text);
+    const who = line.t === "say" ? line.who : "";
+    $("speaker").textContent = who;
+    $("panel").classList.toggle("narration", !who);
+    $("panel").classList.toggle("me", who === "나");
+    setPortrait(who);
+    log.push(who ? { who, text: line.text } : { text: line.text });
+    lastLine = { who, text: line.text };
+    if (who && who !== "나") lastSay = { who, text: line.text };
+    typeOut(line.text, $("text"));
+  }
+  function typeOut(full, el) {
+    stopTyping();
+    waitingClick = true;
+    $("nextMark").classList.remove("on");
+    if (reduceMotion) { el.textContent = full; $("nextMark").classList.add("on"); return; }
+    let i = 0;
+    el.textContent = "";
+    typing = { full, el, timer: setInterval(() => {
+      i += 1;
+      el.textContent = full.slice(0, i);
+      if (i >= full.length) { stopTyping(); $("nextMark").classList.add("on"); }
+    }, 28) };
+  }
+  function stopTyping() { if (typing) { clearInterval(typing.timer); typing.el.textContent = typing.full; typing = null; } }
+
+  function advance() {
+    if (!waitingClick) return;
+    if (typing) { stopTyping(); $("nextMark").classList.add("on"); return; }
+    waitingClick = false;
+    pump();
+  }
+
+  // ---------- 종이 ----------
+  function openPaper(html, cls) {
+    const p = $("paper");
+    p.className = cls;
+    p.innerHTML = html;
+    show("paperWrap", true);
+    waitingClick = true;
+    paperOpen = true;
+    $("paperWrap").focus();
+  }
+  let paperOpen = false;
+  function closePaper() {
+    paperOpen = false;
+    show("paperWrap", false);
+    setCg(runner.visual.cg);
+    waitingClick = false;
+    pump();
+  }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function paras(t) { return t.split(/\n\n+/).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join(""); }
+
+  function showNote(e) {
+    setCg("cg_ledger_page");
+    log.push({ text: "〈수첩 종이 " + e.page + "쪽〉 " + e.text });
+    openPaper(`<div class="lines">${paras(e.text.replace(". ", ".\n"))}</div><span class="pageNo">${e.page}</span>`, "ledger" + (e.written ? " fresh" : ""));
+  }
+  function showQuote(text) {
+    log.push({ text });
+    const isArticle = text.includes("\n");
+    if (isArticle) {
+      const [head, ...rest] = text.split(/\n\n/);
+      openPaper(`<h2>${esc(head)}</h2>${paras(rest.join("\n\n"))}`, "article");
+    } else {
+      openPaper(`<div class="lines">${paras(text)}</div>`, "ledger letter");
+    }
+  }
+  function showLedgerNames(e) {
+    openPaper(`<div class="lines">${e.names.map((nm) => `<p>${esc(nm)}<small>보류. 출소일 확인.</small></p>`).join("")}</div>`, "ledger names");
+  }
+
+  // ---------- 표 ----------
+  function showTable(e) {
+    const el = $("interact");
+    $("text").textContent = "";
+    $("speaker").textContent = "";
+    const tbl = document.createElement("table");
+    tbl.className = "board";
+    tbl.innerHTML = `<thead><tr>${e.head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody></tbody>`;
+    el.appendChild(tbl);
+    const body = tbl.querySelector("tbody");
+    let k = 0;
+    const addRow = () => {
+      const r = e.rows[k++];
+      const tr = document.createElement("tr");
+      tr.innerHTML = r.map((c) => `<td>${esc(c)}</td>`).join("");
+      body.appendChild(tr);
+      log.push({ text: r.join(" / ") });
+      if (k < e.rows.length) setTimeout(addRow, reduceMotion ? 0 : 650);
+      else { waitingClick = true; $("nextMark").classList.add("on"); }
+    };
+    waitingClick = false;
+    addRow();
+  }
+
+  // ---------- 선택 ----------
+  function clearInteract() { $("interact").innerHTML = ""; $("panel").classList.remove("asking", "context", "shake"); $("nextMark").classList.remove("on"); }
+  function askMode(prompt) {
+    $("panel").classList.add("asking");
+    $("speaker").textContent = "";
+    $("text").textContent = prompt || "";
+    setPortrait(null);
+    waitingClick = false;
+  }
+  function btn(label, onClick, cls) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "opt" + (cls ? " " + cls : "");
+    b.innerHTML = label;
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); onClick(); });
+    $("interact").appendChild(b);
+    return b;
+  }
+  function focusFirst() { const b = $("interact").querySelector("button:not([disabled]), input, select"); if (b) b.focus(); }
+
+  function showChoice(e) {
+    askMode("");
+    if (lastLine) { $("speaker").textContent = lastLine.who || ""; $("text").textContent = lastLine.text; $("panel").classList.add("context"); }
+    e.options.forEach((o, i) => {
+      const label = esc(o.label) + (o.locked && o.lockedNote ? `<small>${esc(o.lockedNote)}</small>` : "");
+      btn(label, () => { log.push({ text: "▶ " + o.label }); runner.choose(i); pump(); }, o.locked ? "locked" : "");
+    });
+    focusFirst();
+  }
+
+  function dots(left, total) {
+    return `<span class="dots" aria-label="${left}/${total}">${"●".repeat(left)}${"○".repeat(total - left)}</span>`;
+  }
+  function header(title, left, total) {
+    const h = document.createElement("p");
+    h.className = "askHead";
+    h.innerHTML = `<span>${esc(title)}</span>${dots(left, total)}<span class="count">${left} / ${total}</span>`;
+    $("interact").appendChild(h);
+  }
+  function showHub(e) {
+    askMode("");
+    $("text").textContent = "";
+    header("남은 방문", e.max - e.used, e.max);
+    e.all.forEach((p) => {
+      if (p.visited) {
+        const b = btn(`${esc(p.label)}<small>다녀옴</small>`, () => {}, "done");
+        b.disabled = true;
+        return;
+      }
+      btn(esc(p.label), () => { log.push({ text: "▶ " + p.label }); runner.visit(p.to); pump(); });
+    });
+    focusFirst();
+  }
+
+  function showRebut(e) {
+    askMode("");
+    if (lastSay) {
+      $("speaker").textContent = lastSay.who;
+      $("text").textContent = lastSay.text;
+      setPortrait(lastSay.who);
+      $("panel").classList.add("context");
+    }
+    header("이 말을 깨뜨릴 것을 내민다", 2 - e.tries, 2);
+    e.shown.forEach((it) => {
+      const b = btn(esc(it.name), () => {
+        if (busy) return;
+        busy = true;
+        log.push({ text: "▶ 내민 것: " + it.name });
+        const ok = runner.isCorrect(it.name);
+        b.classList.add(ok ? "hit" : "miss");
+        if (!ok) { $("panel").classList.remove("shake"); void $("panel").offsetWidth; $("panel").classList.add("shake"); }
+        setTimeout(() => { busy = false; runner.present(it.name); pump(); }, reduceMotion ? 0 : (ok ? 700 : 450));
+      }, it.tried ? "tried" : "");
+      if (it.tried) b.disabled = true;
+    });
+    focusFirst();
+  }
+  let busy = false;
+
+  function showInput(e) {
+    askMode("");
+    if (lastSay) { $("speaker").textContent = lastSay.who; $("text").textContent = lastSay.text; $("panel").classList.add("context"); }
+    header("기회", 2 - e.tries, 2);
+    const f = document.createElement("form");
+    f.className = "answer";
+    f.innerHTML = `<label for="ans">${esc(e.cfg.prompt)}</label><div class="row"><input id="ans" autocomplete="off" spellcheck="false" placeholder="${e.cfg.kind === "time" ? "00:00" : "수첩에 적어 둔 것"}"><button type="submit">말한다</button></div>`;
+    f.addEventListener("click", (ev) => ev.stopPropagation());
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const v = f.querySelector("input").value;
+      if (!v.trim()) return;
+      log.push({ text: "▶ 입력: " + v });
+      runner.submit(v); pump();
+    });
+    $("interact").appendChild(f);
+    f.querySelector("input").focus();
+  }
+
+  function showNotebook(e) {
+    askMode(`찢긴 쪽마다 맞는 업무 일지 줄을 고른다. 기회 ${2 - e.tries}번.`);
+    const f = document.createElement("form");
+    f.className = "match";
+    const opts = e.cfg.log.map((l, i) => `<option value="${i}">${esc(l[0])}  ${esc(l[1])}</option>`).join("");
+    f.innerHTML = e.cfg.pages.map((p, i) => `<label><span>${esc(p[0])} ${esc(p[1])}<small>찢긴 날짜 ${esc(p[2])}</small></span><select name="p${i}"><option value="">고르기</option>${opts}</select></label>`).join("") + `<button type="submit">맞춰 본다</button>`;
+    f.addEventListener("click", (ev) => ev.stopPropagation());
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const arr = e.cfg.pages.map((_, i) => f.querySelector(`[name=p${i}]`).value);
+      if (arr.some((v) => v === "")) return;
+      runner.submitNotebook(arr.map(Number)); pump();
+    });
+    $("interact").appendChild(f);
+    focusFirst();
+  }
+
+  // ---------- 알림 ----------
+  const TOAST = { ev: "증거 확보", decisive: "결정적 증거", info: "단서", trace: "수사 메모" };
+  function toast(kind, text) {
+    log.push({ text: `〔${TOAST[kind]}〕 ${text}` });
+    const d = document.createElement("div");
+    d.className = "toast " + kind;
+    d.innerHTML = `<b>${TOAST[kind]}</b><span>${esc(text)}</span>${curPlace ? `<i>${esc(curPlace)}</i>` : ""}`;
+    d.addEventListener("click", (ev) => { ev.stopPropagation(); openDrawer(notebookHtml()); });
+    $("toasts").appendChild(d);
+    setTimeout(() => d.classList.add("out"), 3600);
+    setTimeout(() => d.remove(), 4200);
+  }
+
+  // ---------- 장 제목·엔딩 ----------
+  function showChapter(e) {
+    const c = $("card");
+    c.className = "chapter";
+    c.innerHTML = `<p class="label">${esc(e.label)}</p><h2>${esc(e.title)}</h2><p class="hint">눌러서 시작</p>`;
+    waitingClick = false;
+    chapterOpen = true;
+    c.focus && c.focus();
+  }
+  let chapterOpen = false;
+  function closeChapter() { chapterOpen = false; $("card").className = "hidden"; pump(); }
+
+  function showEnd(e) {
+    const seen = store.get(END_KEY) || [];
+    if (!seen.includes(e.num)) seen.push(e.num);
+    store.set(END_KEY, seen);
+    store.del(SAVE_KEY);
+    const c = $("card");
+    c.className = "ending";
+    c.innerHTML = `<p class="label">END ${e.num}</p><h2>${esc(e.title)}</h2><p class="seen">본 엔딩 ${seen.length} / 3</p>`;
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "처음 화면으로";
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); toTitle(); });
+    c.appendChild(b);
+    b.focus();
+  }
+
+  // ---------- 수첩·기록 ----------
+  function openDrawer(html) {
+    $("drawerBody").innerHTML = html;
+    $("drawer").classList.toggle("paperish", html.includes('class="nb"'));
+    show("drawer", true);
+    $("drawerClose").focus();
+  }
+  function notebookHtml() {
+    const s = runner.s;
+    const li = (arr) => arr.length ? `<ul>${arr.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<p class="empty">아직 없다.</p>`;
+    const today = s.day.n ? `<h3>${s.day.n}일차 · ${esc(s.day.target)}</h3>
+      <h4>증거</h4>${li(s.day.ev.map((e) => esc(e.name) + (e.decisive ? ` <em>결정적</em>` : "")))}
+      <h4>단서</h4>${li(s.day.info.map(esc))}` : `<h3>아직 조사 전</h3>`;
+    const days = [1, 2, 3].filter((d) => s.days[d] && s.days[d].result).map((d) => `${d}일차 ${esc(s.days[d].target)} <em class="${s.days[d].result}">${s.days[d].result === "arrest" ? "구속" : "석방"}</em>`);
+    const pages = (s.ledgerPages || []).map((p) => `<span class="pg">${p.page}쪽</span> ${esc(p.text)}`);
+    return `<div class="nb"><h2>수사 수첩</h2>${today}<h4>지난 날</h4>${li(days)}<h4>현장의 종이</h4>${li(pages)}<h4>수사 메모</h4>${li(s.notes.map(esc))}</div>`;
+  }
+  function logHtml() {
+    return `<h2>기록</h2><div class="log">${log.slice(-120).map((l) => l.who ? `<p><b>${esc(l.who)}</b> ${esc(l.text)}</p>` : `<p>${esc(l.text)}</p>`).join("")}</div>`;
+  }
+
+  // ---------- 타이틀 ----------
+  function toTitle() {
+    stopTyping();
+    show("drawer", false); show("paperWrap", false); paperOpen = false; chapterOpen = false;
+    $("card").className = "hidden";
+    show("topbar", false); show("panel", false); setPortrait(null); setCg(null);
+    show("title", true);
+    paint($("titleArt"), "cg_title", "cg");
+    const save = store.get(SAVE_KEY);
+    show("btnContinue", !!(save && save.state));
+    const seen = store.get(END_KEY) || [];
+    $("endingCount").textContent = seen.length ? `본 엔딩 ${seen.length} / 3` : "";
+    (save ? $("btnContinue") : $("btnNew")).focus();
+  }
+
+  // ---------- 입력 연결 ----------
+  $("btnNew").addEventListener("click", () => {
+    if (store.get(SAVE_KEY)) { openConfirm(); return; }
+    startNew();
+  });
+  function startNew() { store.del(SAVE_KEY); start(null); }
+  // 이어하던 기록이 있을 때만 경고창을 띄운다. 기본 선택은 '취소'.
+  function openConfirm() { show("confirmWrap", true); $("confirmCancel").focus(); }
+  function closeConfirm() { show("confirmWrap", false); $("btnNew").focus(); }
+  $("confirmCancel").addEventListener("click", closeConfirm);
+  $("confirmWrap").addEventListener("click", (ev) => { if (ev.target === $("confirmWrap")) closeConfirm(); });
+  $("confirmOk").addEventListener("click", () => { show("confirmWrap", false); startNew(); });
+  $("btnContinue").addEventListener("click", () => start(store.get(SAVE_KEY)));
+  $("btnMenu").addEventListener("click", (ev) => { ev.stopPropagation(); toTitle(); });
+  $("btnNotebook").addEventListener("click", (ev) => { ev.stopPropagation(); openDrawer(notebookHtml()); });
+  $("btnLog").addEventListener("click", (ev) => { ev.stopPropagation(); openDrawer(logHtml()); const lg = $("drawerBody").querySelector(".log"); if (lg) lg.scrollTop = lg.scrollHeight; });
+  $("drawerClose").addEventListener("click", (ev) => { ev.stopPropagation(); show("drawer", false); });
+  $("drawer").addEventListener("click", (ev) => ev.stopPropagation());
+  $("paperWrap").addEventListener("click", (ev) => { ev.stopPropagation(); closePaper(); });
+  $("card").addEventListener("click", () => { if (chapterOpen) closeChapter(); });
+  $("app").addEventListener("click", () => {
+    if (!runner || !$("title").classList.contains("hidden")) return;
+    if (chapterOpen || paperOpen) return;
+    advance();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !$("confirmWrap").classList.contains("hidden")) { closeConfirm(); return; }
+    if (ev.key === "Escape" && !$("drawer").classList.contains("hidden")) { show("drawer", false); return; }
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const tag = (ev.target && ev.target.tagName) || "";
+    if (["INPUT", "SELECT", "BUTTON", "TEXTAREA"].includes(tag)) return;
+    if (!$("title").classList.contains("hidden") || !$("drawer").classList.contains("hidden") || !$("confirmWrap").classList.contains("hidden")) return;
+    ev.preventDefault();
+    if (chapterOpen) return closeChapter();
+    if (paperOpen) return closePaper();
+    advance();
+  });
+
+  renderCaught();
+  initSharedCaught();
+  toTitle();
+})();
+
+</script>
+</body>
+</html>
