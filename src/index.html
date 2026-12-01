@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>검은 장부</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- 무대: 배경·CG·인물 -->
+  <div id="stage" aria-hidden="true">
+    <div id="bg" class="layer"></div>
+    <div id="cg" class="layer hidden"></div>
+    <div id="portraitBack" class="hidden"></div>
+    <div id="portrait" class="hidden"></div>
+    <div id="vignette"></div>
+  </div>
+
+  <!-- 상단 -->
+  <header id="topbar" class="hidden">
+    <p id="place"></p>
+    <nav>
+      <button type="button" id="btnNotebook">수첩</button>
+      <button type="button" id="btnLog">기록</button>
+      <button type="button" id="btnMenu">타이틀로</button>
+    </nav>
+  </header>
+
+  <!-- 대사창 -->
+  <section id="panel" class="hidden" aria-live="polite">
+    <p id="speaker"></p>
+    <div id="text"></div>
+    <div id="interact"></div>
+    <span id="nextMark" aria-hidden="true"></span>
+  </section>
+
+  <!-- 종이(수첩 쪽·기사·편지) -->
+  <div id="paperWrap" class="hidden" role="dialog" aria-modal="true">
+    <article id="paper"></article>
+    <p class="paperHint">눌러서 계속</p>
+  </div>
+
+  <!-- 알림 도장 -->
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- 장 제목·엔딩 -->
+  <div id="card" class="hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- 새로 시작 경고창 -->
+  <div id="confirmWrap" class="hidden">
+    <div id="confirmBox" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+      <h2 id="confirmTitle">새로 시작할까요?</h2>
+      <p id="confirmDesc">이어하던 기록이 지워지고, 처음부터 다시 시작합니다. 지운 기록은 되돌릴 수 없습니다.</p>
+      <div id="confirmBtns">
+        <button type="button" id="confirmCancel">취소</button>
+        <button type="button" id="confirmOk" class="danger">지우고 새로 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수첩·기록 창 -->
+  <aside id="drawer" class="hidden" role="dialog" aria-modal="true">
+    <div id="drawerBody"></div>
+    <button type="button" id="drawerClose">닫기</button>
+  </aside>
+
+  <!-- 타이틀 -->
+  <section id="title">
+    <div id="titleArt" class="layer"></div>
+    <div id="titleInner">
+      <h1 id="logo"><span>검은</span><span>장부</span></h1>
+      <p id="tagline" aria-live="polite">지금까지 잡은 범인 <b id="caughtN">0</b>명</p>
+      <div id="titleMenu">
+        <button type="button" id="btnContinue" class="hidden">이어하기</button>
+        <button type="button" id="btnNew">새로 시작</button>
+      </div>
+      <p id="endingCount"></p>
+    </div>
+  </section>
+</div>
+<script src="core.js"></script>
+<script src="story.js"></script>
+<script src="assets.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
