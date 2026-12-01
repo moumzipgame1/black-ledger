@@ -1997,10 +1997,12 @@ const SCENE_BG = {
   }
 
   // ---------- 잡은 범인 집계 ----------
-  // 구속이 확정될 때마다 +1. 공유 저장소(db)가 되는 환경이면 접속한 모두의 합계를, 안 되면 이 기기의 누적을 보여 준다.
-  // 한 사람이 자기 문서(arrests/<내 id>)에만 자기 누적을 쓰고, 합계는 모든 문서를 더해서 구한다(동시에 써도 숫자가 덮어씌워지지 않게).
+  // 구속이 확정될 때마다 +1. Firebase(Firestore)의 stats/black-ledger 문서 하나를 모든 플레이어가 함께 올린다.
+  // 서버에 닿지 않으면(오프라인·막힌 환경) 이 기기의 누적을 대신 보여 준다. 숫자 쓰기는 '+1'만 규칙으로 허용된다.
+  const FB = { project: "seryn-onboarding", key: "AIzaSyA8-MGweBNch69FOFpxgpK2CxsLuvaIfl4", doc: "stats/black-ledger" };
+  const FB_BASE = "https://firestore.googleapis.com/v1/projects/" + FB.project + "/databases/(default)";
   const CAUGHT_KEY = "blackLedger.caught.v1";
-  const caught = { local: Math.max(0, parseInt((store.get(CAUGHT_KEY) || {}).n, 10) || 0), shared: null, db: null, uid: null, shown: null };
+  const caught = { local: Math.max(0, parseInt((store.get(CAUGHT_KEY) || {}).n, 10) || 0), shared: null, shown: null };
   function renderCaught() {
     const n = caught.shared !== null ? caught.shared : caught.local;
     const el = $("caughtN");
@@ -2009,37 +2011,34 @@ const SCENE_BG = {
     caught.shown = n;
     el.textContent = String(n);
   }
-  async function initSharedCaught() {
+  async function fetchSharedCaught() {
     try {
-      const c = window.claude;
-      if (!c || !c.use) return;
-      const [db, user] = await Promise.all([c.use("db"), c.use("user")]);
-      if (!db) return;
-      caught.db = db;
-      caught.uid = user && user.id ? await user.id() : null;
-      db.collection("arrests").onSnapshot((snap) => {
-        let sum = 0;
-        snap.docs.forEach((d) => { const v = d.data() || {}; sum += Math.max(0, Math.floor(Number(v.n) || 0)); });
-        caught.shared = sum;
-        renderCaught();
-      }, () => { /* 읽기 실패: 이 기기 숫자를 그대로 보여 준다 */ });
-    } catch (e) { /* 공유 저장소 없음: 이 기기 숫자만 */ }
+      const r = await fetch(FB_BASE + "/documents/" + FB.doc + "?key=" + FB.key);
+      if (!r.ok) return;
+      const j = await r.json();
+      const v = Math.floor(Number(j && j.fields && j.fields.n && j.fields.n.integerValue));
+      if (Number.isFinite(v) && v >= 0) { caught.shared = Math.max(v, caught.shared || 0); renderCaught(); }
+    } catch (e) { /* 서버에 닿지 않음: 이 기기 숫자를 그대로 보여 준다 */ }
   }
-  let caughtWrite = Promise.resolve();
+  function initSharedCaught() {
+    fetchSharedCaught();
+    setInterval(() => { if (!document.hidden) fetchSharedCaught(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchSharedCaught(); });
+  }
   function countArrest() {
     caught.local += 1;
     store.set(CAUGHT_KEY, { n: caught.local });
-    if (caught.shared === null) renderCaught();
-    // 내 문서에는 '내 누적'을 쓴다. 다른 기기에서 쓴 값보다 작아지지 않게 먼저 읽고 큰 쪽에서 1을 더한다.
-    caughtWrite = caughtWrite.then(async () => {
-      if (!caught.db || !caught.uid) return;
-      try {
-        const ref = caught.db.doc("arrests/" + caught.uid);
-        const cur = await ref.get();
-        const remote = cur.exists ? Math.max(0, Math.floor(Number((cur.data() || {}).n) || 0)) : 0;
-        await ref.set({ n: Math.max(remote, caught.local - 1) + 1 });
-      } catch (e) { /* 쓰기 권한 없음 등: 이 기기 숫자만 올라간다 */ }
-    });
+    if (caught.shared !== null) caught.shared += 1;
+    renderCaught();
+    // 서버 값에 +1 (동시에 여러 명이 올려도 서버가 더해 준다)
+    fetch(FB_BASE + "/documents:commit?key=" + FB.key, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ transform: {
+        document: "projects/" + FB.project + "/databases/(default)/documents/" + FB.doc,
+        fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }],
+      } }] }),
+    }).then((r) => { if (r.ok) fetchSharedCaught(); }).catch(() => { /* 쓰기 실패: 이 기기 숫자만 올라간다 */ });
   }
 
   // ---------- 상태 ----------
